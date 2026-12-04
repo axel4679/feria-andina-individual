@@ -6,6 +6,7 @@ import estilos from './TarjetaProducto.module.css';
  */
 export interface PropsTarjetaProducto {
   producto: ProductoCatalogo;
+  alAgregar?: (producto: ProductoCatalogo) => void;
 }
 
 /**
@@ -26,9 +27,9 @@ export function formatearPrecioPesos(precio: number): string {
  * Tarjeta visual de un producto del catálogo de Feria Andina.
  * Muestra nombre, precio en pesos y stock disponible, o `Sin stock` cuando `stock === 0`.
  *
- * @param props - Propiedades con los datos del producto.
+ * @param props - Propiedades con los datos del producto y acción opcional para agregar al carrito.
  */
-export function TarjetaProducto({ producto }: PropsTarjetaProducto) {
+export function TarjetaProducto({ producto, alAgregar }: PropsTarjetaProducto) {
   const sinStock = producto.stock === 0;
 
   return (
@@ -39,6 +40,16 @@ export function TarjetaProducto({ producto }: PropsTarjetaProducto) {
         <p className={estilos.sinStock}>Sin stock</p>
       ) : (
         <p className={estilos.stock}>Stock: {producto.stock}</p>
+      )}
+      {alAgregar && (
+        <button
+          type="button"
+          className={estilos.botonAgregar}
+          disabled={sinStock}
+          onClick={() => alAgregar(producto)}
+        >
+          {sinStock ? 'No disponible' : 'Agregar al carrito'}
+        </button>
       )}
     </article>
   );

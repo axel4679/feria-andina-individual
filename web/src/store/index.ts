@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { carritoReducer } from '../carrito/carritoSlice';
 import { catalogoReducer } from '../catalogo/catalogoSlice';
 
 /**
@@ -9,6 +10,7 @@ export function crearStore() {
   return configureStore({
     reducer: {
       catalogo: catalogoReducer,
+      carrito: carritoReducer,
     },
   });
 }

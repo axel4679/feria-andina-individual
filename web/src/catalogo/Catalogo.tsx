@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { obtenerProductos } from './catalogoSlice';
 import { TarjetaProducto } from './TarjetaProducto';
+import type { ProductoCatalogo } from './tipos';
 import estilos from './Catalogo.module.css';
 
 /**
@@ -10,6 +11,7 @@ import estilos from './Catalogo.module.css';
 export interface PropsCatalogo {
   cooperativaId: number;
   pagina?: number;
+  alAgregarProducto?: (producto: ProductoCatalogo) => void;
 }
 
 /**
@@ -17,9 +19,9 @@ export interface PropsCatalogo {
  * Consume el estado global de Redux mediante hooks tipados y renderiza los estados de carga,
  * error, catálogo vacío y grilla de `TarjetaProducto` con keys estables por `id`.
  *
- * @param props - Identificador de la cooperativa y número de página opcional.
+ * @param props - Identificador de la cooperativa, página opcional y callback opcional de carrito.
  */
-export function Catalogo({ cooperativaId, pagina = 1 }: PropsCatalogo) {
+export function Catalogo({ cooperativaId, pagina = 1, alAgregarProducto }: PropsCatalogo) {
   const dispatch = useAppDispatch();
   const { productos, estado, error } = useAppSelector((raiz) => raiz.catalogo);
 
@@ -49,7 +51,7 @@ export function Catalogo({ cooperativaId, pagina = 1 }: PropsCatalogo) {
         <ul className={estilos.lista}>
           {productos.map((producto) => (
             <li key={producto.id} className={estilos.item}>
-              <TarjetaProducto producto={producto} />
+              <TarjetaProducto producto={producto} alAgregar={alAgregarProducto} />
             </li>
           ))}
         </ul>
