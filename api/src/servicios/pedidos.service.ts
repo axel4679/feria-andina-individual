@@ -24,6 +24,39 @@ interface FilaProductoPedido {
   stock: number;
 }
 
+interface FilaPedidoCabecera {
+  id: number;
+  cooperativa_id: number;
+  estado: string;
+}
+
+interface FilaItemPedidoDetalle {
+  producto_id: number;
+  nombre: string;
+  precio: number;
+  cantidad: number;
+}
+
+/**
+ * Ítem incluido en la lectura detallada de un pedido.
+ */
+export interface ItemPedidoDetalle {
+  productoId: number;
+  nombre: string;
+  precio: number;
+  cantidad: number;
+}
+
+/**
+ * Pedido completo con su cooperativa, estado e ítems asociados.
+ */
+export interface PedidoDetalle {
+  id: number;
+  cooperativaId: number;
+  estado: string;
+  items: ItemPedidoDetalle[];
+}
+
 /**
  * Suma las cantidades solicitadas por `productoId` para validar el stock acumulado
  * incluso cuando un mismo producto aparece repetido en varios ítems.
@@ -129,4 +162,95 @@ export async function crearPedido(
   } finally {
     cliente.release();
   }
+}
+
+async function cargarDetallePedido(
+  cabecera: FilaPedidoCabecera,
+  poolDb: PoolTransaccional
+): Promise<PedidoDetalle> {
+  const resItems = await poolDb.query<FilaItemPedidoDetalle>(
+    `SELECT ip.producto_id, pr.nombre, pr.precio, ip.cantidad
+     FROM items_pedido ip
+     INNER JOIN productos pr ON pr.id = ip.producto_id
+     WHERE ip.pedido_id = $1
+     ORDER BY ip.id ASC`,
+    [cabecera.id]
+  );
+
+  return {
+    id: cabecera.id,
+    cooperativaId: cabecera.cooperativa_id,
+    estado: cabecera.estado,
+    items: resItems.rows.map((fila) => ({
+      productoId: fila.producto_id,
+      nombre: fila.nombre,
+      precio: fila.precio,
+      cantidad: fila.cantidad,
+    })),
+  };
+}
+
+/**
+ * Lista los pedidos de una cooperativa ordenados del más reciente al más antiguo.
+ *
+ * @param cooperativaId - Identificador de la cooperativa.
+ * @param poolDb - Pool transaccional de PostgreSQL.
+ */
+export async function listarPedidosPorCooperativa(
+  cooperativaId: number,
+  poolDb: PoolTransaccional = pool
+): Promise<PedidoDetalle[]> {
+  const resPedidos = await poolDb.query<FilaPedidoCabecera>(
+    'SELECT id, cooperativa_id, estado FROM pedidos WHERE cooperativa_id = $1 ORDER BY id DESC',
+    [cooperativaId]
+  );
+
+  const detalles: PedidoDetalle[] = [];
+  for (const cabecera of resPedidos.rows) {
+    detalles.push(await cargarDetallePedido(cabecera, poolDb));
+  }
+  return detalles;
+}
+
+/**
+ * Obtiene un pedido por su ID con su estado y sus ítems, o `null` si no existe.
+ *
+ * @param id - Identificador del pedido.
+ * @param poolDb - Pool transaccional de PostgreSQL.
+ */
+export async function obtenerPedidoPorId(
+  id: number,
+  poolDb: PoolTransaccional = pool
+): Promise<PedidoDetalle | null> {
+  const resPedido = await poolDb.query<FilaPedidoCabecera>(
+    'SELECT id, cooperativa_id, estado FROM pedidos WHERE id = $1',
+    [id]
+  );
+  if (resPedido.rows.length === 0) {
+    return null;
+  }
+  return cargarDetallePedido(resPedido.rows[0], poolDb);
+}
+
+/**
+ * Actualiza el estado de un pedido a `preparado` de forma idempotente.
+ * Devuelve `null` si el pedido no existe.
+ *
+ * @param id - Identificador del pedido.
+ * @param estado - Estado destino validado (`preparado`).
+ * @param poolDb - Pool transaccional de PostgreSQL.
+ */
+export async function actualizarEstadoPedido(
+  id: number,
+  estado: 'preparado',
+  poolDb: PoolTransaccional = pool
+): Promise<PedidoDetalle | null> {
+  const resActualizado = await poolDb.query<FilaPedidoCabecera>(
+    'UPDATE pedidos SET estado = $1 WHERE id = $2 RETURNING id, cooperativa_id, estado',
+    [estado, id]
+  );
+  if (resActualizado.rows.length === 0) {
+    return null;
+  }
+  return cargarDetallePedido(resActualizado.rows[0], poolDb);
 }

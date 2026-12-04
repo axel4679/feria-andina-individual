@@ -20,6 +20,42 @@ export interface CrearPedidoEntrada {
 }
 
 /**
+ * Datos validados para `PATCH /pedidos/:id/estado`.
+ */
+export interface ActualizarEstadoPedidoEntrada {
+  id: number;
+  estado: 'preparado';
+}
+
+/**
+ * Tipado estricto de `res.locals` para los endpoints de pedidos.
+ */
+export interface LocalsPedidos {
+  crearPedido?: CrearPedidoEntrada;
+  cooperativaIdPedidos?: number;
+  pedidoId?: number;
+  actualizarEstadoPedido?: ActualizarEstadoPedidoEntrada;
+}
+
+/**
+ * Convierte un parámetro en cadena (query o route param) a entero positivo de 32 bits.
+ */
+function parsearEnteroPositivoCadena(valor: unknown): number | null {
+  if (typeof valor !== 'string') {
+    return null;
+  }
+  const limpio = valor.trim();
+  if (!/^\d+$/.test(limpio)) {
+    return null;
+  }
+  const numero = Number(limpio);
+  if (!Number.isSafeInteger(numero) || numero <= 0 || numero > MAX_ENTERO_PG) {
+    return null;
+  }
+  return numero;
+}
+
+/**
  * Verifica que un valor sea un número entero positivo dentro del rango de 32 bits.
  */
 function esEnteroPositivo(valor: unknown): valor is number {
@@ -85,5 +121,69 @@ export function validarCrearPedido(
     items: itemsValidados,
   } satisfies CrearPedidoEntrada;
 
+  next();
+}
+
+/**
+ * Valida el parámetro de consulta `cooperativaId` en `GET /pedidos`.
+ */
+export function validarListarPedidos(
+  req: Request,
+  res: Response<unknown, LocalsPedidos>,
+  next: NextFunction
+): void {
+  const cooperativaId = parsearEnteroPositivoCadena(req.query.cooperativaId);
+  if (cooperativaId === null) {
+    res.status(400).json({ error: 'cooperativaId debe ser un entero positivo' });
+    return;
+  }
+  res.locals.cooperativaIdPedidos = cooperativaId;
+  next();
+}
+
+/**
+ * Valida el parámetro de ruta `:id` en `GET /pedidos/:id`.
+ */
+export function validarIdPedido(
+  req: Request,
+  res: Response<unknown, LocalsPedidos>,
+  next: NextFunction
+): void {
+  const id = parsearEnteroPositivoCadena(req.params.id);
+  if (id === null) {
+    res.status(400).json({ error: 'id inválido' });
+    return;
+  }
+  res.locals.pedidoId = id;
+  next();
+}
+
+/**
+ * Valida el parámetro `:id` y el estado destino (`preparado`) en `PATCH /pedidos/:id/estado`.
+ */
+export function validarActualizarEstadoPedido(
+  req: Request,
+  res: Response<unknown, LocalsPedidos>,
+  next: NextFunction
+): void {
+  const id = parsearEnteroPositivoCadena(req.params.id);
+  if (id === null) {
+    res.status(400).json({ error: 'id inválido' });
+    return;
+  }
+
+  const cuerpo: unknown = req.body;
+  if (typeof cuerpo !== 'object' || cuerpo === null || Array.isArray(cuerpo)) {
+    res.status(400).json({ error: 'El cuerpo de actualización de estado es inválido' });
+    return;
+  }
+
+  const estado = (cuerpo as Record<string, unknown>).estado;
+  if (estado !== 'preparado') {
+    res.status(400).json({ error: 'El estado permitido es preparado' });
+    return;
+  }
+
+  res.locals.actualizarEstadoPedido = { id, estado };
   next();
 }
