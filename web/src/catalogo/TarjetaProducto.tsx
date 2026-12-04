@@ -36,7 +36,7 @@ export function TarjetaProducto({ producto }: PropsTarjetaProducto) {
       <h3 className={estilos.nombre}>{producto.nombre}</h3>
       <p className={estilos.precio}>{formatearPrecioPesos(producto.precio)}</p>
       {sinStock ? (
-        <p className={estilos.sinStock}>Sin stock</p>
+        <p className={estilos.sinStock}>Agotado</p>
       ) : (
         <p className={estilos.stock}>Stock: {producto.stock}</p>
       )}
