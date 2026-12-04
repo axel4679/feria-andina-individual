@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { carritoReducer } from '../carrito/carritoSlice';
 import { catalogoReducer } from '../catalogo/catalogoSlice';
+import { pedidosReducer } from '../pedidos/pedidosSlice';
 
 /**
  * Crea una instancia del store de Redux de Feria Andina.
@@ -11,6 +12,7 @@ export function crearStore() {
     reducer: {
       catalogo: catalogoReducer,
       carrito: carritoReducer,
+      pedidos: pedidosReducer,
     },
   });
 }

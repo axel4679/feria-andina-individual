@@ -11,6 +11,8 @@ import { Catalogo } from './catalogo/Catalogo';
 import { obtenerProductos } from './catalogo/catalogoSlice';
 import { formatearPrecioPesos } from './catalogo/TarjetaProducto';
 import type { ProductoCatalogo } from './catalogo/tipos';
+import { ListaPedidos } from './pedidos/ListaPedidos';
+import { obtenerPedidosCooperativa } from './pedidos/pedidosSlice';
 import { useAppDispatch, useAppSelector } from './store/hooks';
 import estilos from './App.module.css';
 
@@ -55,6 +57,7 @@ export function App() {
     const accion = await dispatch(confirmarPedido({ cooperativaId }));
     if (confirmarPedido.fulfilled.match(accion)) {
       void dispatch(obtenerProductos({ cooperativaId, pagina }));
+      void dispatch(obtenerPedidosCooperativa(cooperativaId));
     }
   }
 
@@ -208,6 +211,8 @@ export function App() {
           )}
         </aside>
       </div>
+
+      <ListaPedidos cooperativaId={cooperativaId} />
     </main>
   );
 }
