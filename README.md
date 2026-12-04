@@ -60,13 +60,15 @@ Plataforma web y API para cooperativas regionales (Alkemy + Provincia de Jujuy Â
 ## Scripts disponibles
 
 ### En `api/` (`api/package.json`)
-- `npm run typecheck`: valida TypeScript en modo estricto (`tsc --noEmit`).
+- `npm run typecheck` / `npm run lint`: valida TypeScript en modo estricto (`tsc --noEmit`).
 - `npm test`: ejecuta las suites de Vitest + Supertest (`productos.routes.test.ts` y `pedidos.routes.test.ts`).
+- `npm run check`: ejecuta `npm run lint && npm test` en un solo paso.
 - `npm run coverage`: ejecuta los tests con reporte de cobertura V8 (`@vitest/coverage-v8`).
 
 ### En `web/` (`web/package.json`)
-- `npm run typecheck`: valida TypeScript en modo estricto (`tsc --noEmit`).
+- `npm run typecheck` / `npm run lint`: valida TypeScript en modo estricto (`tsc --noEmit`).
 - `npm test`: ejecuta los tests de Vitest + Testing Library (`calcularTotal.test.ts`, `TarjetaProducto.test.tsx`, `Catalogo.test.tsx`).
+- `npm run check`: ejecuta `npm run lint && npm test` en un solo paso.
 - `npm run coverage`: ejecuta los tests con reporte de cobertura V8 (`@vitest/coverage-v8`).
 
 ## DocumentaciÃ³n de la API
