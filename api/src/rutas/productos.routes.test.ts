@@ -85,4 +85,22 @@ describe('GET /productos', () => {
 
     errorSpy.mockRestore();
   });
+
+  it('rechaza con 400 parámetros que desbordan entero de 32 bits en PostgreSQL (A10:2025)', async () => {
+    const respuestaIdGrande = await request(app).get('/productos?cooperativaId=9999999999');
+    expect(respuestaIdGrande.status).toBe(400);
+    expect(respuestaIdGrande.body).toEqual({
+      error: 'cooperativaId debe ser un entero positivo',
+    });
+
+    const respuestaPaginaGrande = await request(app).get(
+      '/productos?cooperativaId=1&pagina=999999999'
+    );
+    expect(respuestaPaginaGrande.status).toBe(400);
+    expect(respuestaPaginaGrande.body).toEqual({
+      error: 'pagina debe ser un entero positivo',
+    });
+
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
 });

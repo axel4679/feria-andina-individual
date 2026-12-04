@@ -8,13 +8,21 @@ export interface ConsultaProductosValidada {
   pagina: number;
 }
 
+/** Límite máximo de entero con signo de 32 bits en PostgreSQL (`INTEGER`). */
+const MAX_ENTERO_PG = 2_147_483_647;
+
+/** Límite de página cuyo desplazamiento (`(pagina - 1) * 20`) no desborda 32 bits. */
+const MAX_PAGINA_VALIDA = Math.floor(MAX_ENTERO_PG / 20) + 1;
+
 /**
- * Convierte un parámetro de query a entero positivo estricto, o devuelve `null` si es inválido.
+ * Convierte un parámetro de query a entero positivo estricto dentro del rango admitido,
+ * o devuelve `null` si es inválido.
  *
  * @param valor - Valor crudo recibido en `req.query`.
+ * @param maximo - Cota superior inclusiva permitida.
  * @returns Entero positivo válido o `null`.
  */
-function parsearEnteroPositivo(valor: unknown): number | null {
+function parsearEnteroPositivo(valor: unknown, maximo: number = MAX_ENTERO_PG): number | null {
   if (typeof valor !== 'string') {
     return null;
   }
@@ -25,7 +33,7 @@ function parsearEnteroPositivo(valor: unknown): number | null {
   }
 
   const numero = Number(limpio);
-  if (!Number.isSafeInteger(numero) || numero <= 0) {
+  if (!Number.isSafeInteger(numero) || numero <= 0 || numero > maximo) {
     return null;
   }
 
@@ -55,7 +63,7 @@ export function validarConsultaProductos(
   let pagina = 1;
 
   if (paginaCruda !== undefined) {
-    const paginaParseada = parsearEnteroPositivo(paginaCruda);
+    const paginaParseada = parsearEnteroPositivo(paginaCruda, MAX_PAGINA_VALIDA);
     if (paginaParseada === null) {
       res.status(400).json({ error: 'pagina debe ser un entero positivo' });
       return;
