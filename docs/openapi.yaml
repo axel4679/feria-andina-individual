@@ -1,0 +1,202 @@
+openapi: 3.0.3
+info:
+  title: Feria Andina API
+  version: 0.2.0
+  description: >
+    Contrato OpenAPI de los endpoints implementados en `api/src/rutas/`:
+    consulta paginada de catálogo por cooperativa (`GET /productos`) y
+    creación transaccional de pedidos (`POST /pedidos`).
+servers:
+  - url: http://localhost:3000
+    description: Servidor local de desarrollo
+
+paths:
+  /productos:
+    get:
+      summary: Listar productos de una cooperativa
+      description: >
+        Devuelve los productos de la cooperativa indicada, ordenados por `id`
+        ascendente y paginados de a 20 unidades.
+      parameters:
+        - name: cooperativaId
+          in: query
+          required: true
+          description: Identificador entero positivo de la cooperativa (32 bits).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+            example: 1
+        - name: pagina
+          in: query
+          required: false
+          description: Número de página (entero positivo, máximo 107374183 para evitar desbordamiento de OFFSET).
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 107374183
+            example: 1
+      responses:
+        '200':
+          description: Listado paginado de productos de la cooperativa.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductoResumen'
+        '400':
+          description: Parámetro `cooperativaId` o `pagina` faltante, inválido o fuera de rango.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                error: cooperativaId debe ser un entero positivo
+        '500':
+          description: Error interno del servidor (sin exponer detalles de infraestructura).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                error: Error interno del servidor
+
+  /pedidos:
+    post:
+      summary: Crear un pedido para una cooperativa
+      description: >
+        Crea un pedido en estado `pendiente` dentro de una transacción SQL.
+        Verifica que la cooperativa y todos los productos existan, que todos los
+        productos pertenezcan a la misma cooperativa y que haya stock suficiente
+        acumulado por producto antes de descontar inventario.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPedidoEntrada'
+            example:
+              cooperativaId: 1
+              items:
+                - productoId: 1
+                  cantidad: 2
+                - productoId: 2
+                  cantidad: 3
+      responses:
+        '201':
+          description: Pedido creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCreado'
+              example:
+                id: 1
+        '400':
+          description: Cuerpo inválido, lista de ítems vacía, cantidades inválidas o producto de otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                error: Todos los productos deben pertenecer a la cooperativa del pedido
+        '404':
+          description: La cooperativa o alguno de los productos solicitados no existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                error: Producto no encontrado
+        '409':
+          description: Stock insuficiente para alguno de los productos solicitados (incluyendo ítems repetidos).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                error: Stock insuficiente para el producto solicitado
+        '500':
+          description: Error interno del servidor (sin exponer detalles de infraestructura).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                error: Error interno del servidor
+
+components:
+  schemas:
+    ProductoResumen:
+      type: object
+      required:
+        - id
+        - nombre
+        - precio
+        - stock
+      properties:
+        id:
+          type: integer
+          example: 1
+        nombre:
+          type: string
+          example: Quinoa orgánica 500g
+        precio:
+          type: number
+          example: 2500
+        stock:
+          type: integer
+          example: 12
+
+    ItemPedidoEntrada:
+      type: object
+      required:
+        - productoId
+        - cantidad
+      properties:
+        productoId:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          example: 1
+        cantidad:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          example: 2
+
+    CrearPedidoEntrada:
+      type: object
+      required:
+        - cooperativaId
+        - items
+      properties:
+        cooperativaId:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          example: 1
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ItemPedidoEntrada'
+
+    PedidoCreado:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: integer
+          example: 1
+
+    ErrorRespuesta:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: cooperativaId debe ser un entero positivo
