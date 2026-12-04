@@ -143,4 +143,77 @@ describe('POST /pedidos (integración con base de prueba)', () => {
     const stockQuinoa = contexto.db.public.one('SELECT stock FROM productos WHERE id = 1');
     expect(stockQuinoa).toEqual({ stock: 5 });
   });
+
+  it('lista los pedidos de una cooperativa con sus ítems en GET /pedidos y valida cooperativaId', async () => {
+    await request(contexto.app)
+      .post('/pedidos')
+      .send({ cooperativaId: 1, items: [{ productoId: 1, cantidad: 2 }] });
+
+    const listado = await request(contexto.app).get('/pedidos?cooperativaId=1');
+    expect(listado.status).toBe(200);
+    expect(listado.body).toEqual([
+      {
+        id: 1,
+        cooperativaId: 1,
+        estado: 'pendiente',
+        items: [{ productoId: 1, nombre: 'Quinoa orgánica', precio: 2500, cantidad: 2 }],
+      },
+    ]);
+
+    const invalido = await request(contexto.app).get('/pedidos?cooperativaId=0');
+    expect(invalido.status).toBe(400);
+    expect(invalido.body).toEqual({ error: 'cooperativaId debe ser un entero positivo' });
+  });
+
+  it('obtiene un pedido por ID en GET /pedidos/:id y maneja 400 y 404', async () => {
+    await request(contexto.app)
+      .post('/pedidos')
+      .send({ cooperativaId: 1, items: [{ productoId: 2, cantidad: 1 }] });
+
+    const encontrado = await request(contexto.app).get('/pedidos/1');
+    expect(encontrado.status).toBe(200);
+    expect(encontrado.body).toEqual({
+      id: 1,
+      cooperativaId: 1,
+      estado: 'pendiente',
+      items: [{ productoId: 2, nombre: 'Miel de monte', precio: 3800, cantidad: 1 }],
+    });
+
+    const idInvalido = await request(contexto.app).get('/pedidos/abc');
+    expect(idInvalido.status).toBe(400);
+    expect(idInvalido.body).toEqual({ error: 'id inválido' });
+
+    const noExiste = await request(contexto.app).get('/pedidos/999');
+    expect(noExiste.status).toBe(404);
+    expect(noExiste.body).toEqual({ error: 'Pedido no encontrado' });
+  });
+
+  it('marca un pedido como preparado en PATCH /pedidos/:id/estado (idempotente) y rechaza pendiente', async () => {
+    await request(contexto.app)
+      .post('/pedidos')
+      .send({ cooperativaId: 1, items: [{ productoId: 1, cantidad: 1 }] });
+
+    const preparado = await request(contexto.app)
+      .patch('/pedidos/1/estado')
+      .send({ estado: 'preparado' });
+
+    expect(preparado.status).toBe(200);
+    expect(preparado.body.estado).toBe('preparado');
+
+    const repetido = await request(contexto.app)
+      .patch('/pedidos/1/estado')
+      .send({ estado: 'preparado' });
+    expect(repetido.status).toBe(200);
+    expect(repetido.body.estado).toBe('preparado');
+
+    const volverPendiente = await request(contexto.app)
+      .patch('/pedidos/1/estado')
+      .send({ estado: 'pendiente' });
+    expect(volverPendiente.status).toBe(400);
+
+    const noExiste = await request(contexto.app)
+      .patch('/pedidos/999/estado')
+      .send({ estado: 'preparado' });
+    expect(noExiste.status).toBe(404);
+  });
 });
