@@ -1,0 +1,59 @@
+import { useEffect } from 'react';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { obtenerProductos } from './catalogoSlice';
+import { TarjetaProducto } from './TarjetaProducto';
+import estilos from './Catalogo.module.css';
+
+/**
+ * Propiedades del componente `Catalogo`.
+ */
+export interface PropsCatalogo {
+  cooperativaId: number;
+  pagina?: number;
+}
+
+/**
+ * Pantalla de catálogo de productos de una cooperativa.
+ * Consume el estado global de Redux mediante hooks tipados y renderiza los estados de carga,
+ * error, catálogo vacío y grilla de `TarjetaProducto` con keys estables por `id`.
+ *
+ * @param props - Identificador de la cooperativa y número de página opcional.
+ */
+export function Catalogo({ cooperativaId, pagina = 1 }: PropsCatalogo) {
+  const dispatch = useAppDispatch();
+  const { productos, estado, error } = useAppSelector((raiz) => raiz.catalogo);
+
+  useEffect(() => {
+    void dispatch(obtenerProductos({ cooperativaId, pagina }));
+  }, [dispatch, cooperativaId, pagina]);
+
+  return (
+    <section className={estilos.contenedor} aria-label="Catálogo de productos">
+      {estado === 'cargando' && (
+        <p role="status" className={estilos.mensaje}>
+          Cargando catálogo...
+        </p>
+      )}
+
+      {estado === 'error' && (
+        <p role="alert" className={estilos.error}>
+          {error ?? 'Ocurrió un error al cargar el catálogo'}
+        </p>
+      )}
+
+      {estado === 'exito' && productos.length === 0 && (
+        <p className={estilos.mensaje}>No hay productos disponibles para esta cooperativa.</p>
+      )}
+
+      {estado === 'exito' && productos.length > 0 && (
+        <ul className={estilos.lista}>
+          {productos.map((producto) => (
+            <li key={producto.id} className={estilos.item}>
+              <TarjetaProducto producto={producto} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
