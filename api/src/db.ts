@@ -16,11 +16,25 @@ export interface ProductoResumen {
 export interface EjecutorConsulta {
   query<T extends QueryResultRow>(
     texto: string,
-    parametros: readonly unknown[]
+    parametros?: readonly unknown[]
   ): Promise<{ rows: T[] }>;
+}
+
+/**
+ * Cliente individual obtenido desde un pool para ejecutar transacciones SQL.
+ */
+export interface ClienteTransaccional extends EjecutorConsulta {
+  release(): void;
+}
+
+/**
+ * Pool capaz de abrir conexiones transaccionales (`BEGIN`/`COMMIT`/`ROLLBACK`).
+ */
+export interface PoolTransaccional extends EjecutorConsulta {
+  connect(): Promise<ClienteTransaccional>;
 }
 
 /**
  * Pool de conexiones a PostgreSQL configurado mediante variables de entorno estándar de `pg`.
  */
-export const pool = new Pool();
+export const pool: PoolTransaccional = new Pool();

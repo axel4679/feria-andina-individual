@@ -1,15 +1,20 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { pool, type PoolTransaccional } from './db.js';
+import { crearPedidosRouter } from './rutas/pedidos.routes.js';
 import productosRouter from './rutas/productos.routes.js';
 
 /**
  * Crea y configura la aplicación Express de la API de Feria Andina.
- * Incluye parseo JSON, rutas del catálogo y manejo centralizado de errores 500.
+ * Incluye parseo JSON, rutas de catálogo y pedidos, y manejo centralizado de errores 500.
+ *
+ * @param poolDb - Pool transaccional inyectable para pruebas de integración.
  */
-export function crearApp() {
+export function crearApp(poolDb: PoolTransaccional = pool) {
   const app = express();
 
   app.use(express.json());
   app.use(productosRouter);
+  app.use(crearPedidosRouter(poolDb));
 
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     console.error('Error interno en la API:', error);
