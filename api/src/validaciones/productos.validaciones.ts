@@ -8,6 +8,13 @@ export interface ConsultaProductosValidada {
   pagina: number;
 }
 
+/**
+ * Tipado estricto de `res.locals` compartido entre el validador y el controlador de productos.
+ */
+export interface LocalsProductos {
+  consultaProductos?: ConsultaProductosValidada;
+}
+
 /** Límite máximo de entero con signo de 32 bits en PostgreSQL (`INTEGER`). */
 const MAX_ENTERO_PG = 2_147_483_647;
 
@@ -50,7 +57,7 @@ function parsearEnteroPositivo(valor: unknown, maximo: number = MAX_ENTERO_PG): 
  */
 export function validarConsultaProductos(
   req: Request,
-  res: Response,
+  res: Response<unknown, LocalsProductos>,
   next: NextFunction
 ): void {
   const cooperativaId = parsearEnteroPositivo(req.query.cooperativaId);
