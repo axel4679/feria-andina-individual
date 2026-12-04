@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Feria Andina API
-  version: 0.2.0
+  version: 0.4.0
   description: >
     Contrato OpenAPI de los endpoints implementados en `api/src/rutas/`:
     consulta paginada de catálogo por cooperativa (`GET /productos`) y
