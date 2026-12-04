@@ -35,6 +35,43 @@ function obtenerMensajeError(cuerpo: unknown, respaldo: string): string {
 }
 
 /**
+ * Lee el cuerpo JSON de una respuesta HTTP devolviendo `null` si el contenido no es JSON válido.
+ */
+async function leerJsonSeguro(respuesta: Response): Promise<unknown> {
+  try {
+    return (await respuesta.json()) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ejecuta la petición HTTP para listar productos paginados de una cooperativa.
+ * Devuelve el arreglo de productos o un mensaje de error controlado.
+ */
+async function solicitarProductos({
+  cooperativaId,
+  pagina = 1,
+}: ParametrosCatalogo): Promise<{ ok: true; datos: ProductoCatalogo[] } | { ok: false; error: string }> {
+  const query = new URLSearchParams({
+    cooperativaId: String(cooperativaId),
+    pagina: String(pagina),
+  });
+
+  const respuesta = await fetch(`/productos?${query.toString()}`);
+  const cuerpo = await leerJsonSeguro(respuesta);
+
+  if (!respuesta.ok) {
+    return {
+      ok: false,
+      error: obtenerMensajeError(cuerpo, 'No se pudo cargar el catálogo de productos'),
+    };
+  }
+
+  return { ok: true, datos: cuerpo as ProductoCatalogo[] };
+}
+
+/**
  * Thunk asíncrono que obtiene los productos de una cooperativa desde `GET /productos`.
  * Soporta paginación de a 20 elementos mediante el parámetro `pagina`.
  */
@@ -42,29 +79,13 @@ export const obtenerProductos = createAsyncThunk<
   ProductoCatalogo[],
   ParametrosCatalogo,
   { rejectValue: string }
->('catalogo/obtenerProductos', async ({ cooperativaId, pagina = 1 }, { rejectWithValue }) => {
+>('catalogo/obtenerProductos', async (parametros, { rejectWithValue }) => {
   try {
-    const query = new URLSearchParams({
-      cooperativaId: String(cooperativaId),
-      pagina: String(pagina),
-    });
-
-    const respuesta = await fetch(`/productos?${query.toString()}`);
-
-    if (!respuesta.ok) {
-      let cuerpoError: unknown = null;
-      try {
-        cuerpoError = await respuesta.json();
-      } catch {
-        cuerpoError = null;
-      }
-      return rejectWithValue(
-        obtenerMensajeError(cuerpoError, 'No se pudo cargar el catálogo de productos')
-      );
+    const resultado = await solicitarProductos(parametros);
+    if (!resultado.ok) {
+      return rejectWithValue(resultado.error);
     }
-
-    const productos = (await respuesta.json()) as ProductoCatalogo[];
-    return productos;
+    return resultado.datos;
   } catch {
     return rejectWithValue('No se pudo conectar con el servidor');
   }
