@@ -11,6 +11,9 @@ export function calcularTotal(items: readonly ItemCarrito[]): number {
     if (cantidad < 0) {
       throw new Error("Cantidad inválida");
     }
+    if (!Number.isFinite(descuento) || descuento < 0 || descuento > 1) {
+      throw new Error("Descuento inválido");
+    }
     total += precio * cantidad * (1 - descuento);
   }
 

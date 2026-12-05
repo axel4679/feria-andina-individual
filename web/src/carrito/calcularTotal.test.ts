@@ -18,4 +18,13 @@ describe("calcularTotal", () => {
     ];
     expect(() => calcularTotal(items)).toThrowError(new Error("Cantidad inválida"));
   });
+
+  it.each([-0.01, 1.01, Number.NaN])(
+    "rechaza un descuento fuera del rango permitido: %s",
+    (descuento) => {
+      expect(() => calcularTotal([{ precio: 100, cantidad: 1, descuento }])).toThrowError(
+        new Error("Descuento inválido"),
+      );
+    },
+  );
 });
