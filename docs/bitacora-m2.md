@@ -34,3 +34,10 @@ Una decisión del equipo
 Propuse que cada pedido correspondiera a una sola cooperativa, para que cada una pueda controlar su stock y preparar sus pedidos por separado. Compartí la propuesta con el equipo y acordamos mantener esa regla. Después incorporamos los cambios de la rama modulo2 a main.
 Qué skill usaría más y por qué
 Usaría nuevo-endpoint al convertir este diseño en código. Puedo darle el mismo contrato como referencia para cada ruta y revisar que la implementación respete los datos de entrada y las respuestas acordadas.
+
+## Revisión posterior del alcance por cooperativa · 2026-12-05
+
+- **Observación:** el contrato inicial consultaba y actualizaba pedidos solo por ID; eso no expresaba cómo evitar que una cooperativa opere sobre el pedido de otra.
+- **Ajuste propuesto:** requerir `cooperativaId` en `GET /pedidos/:id` y `PATCH /pedidos/:id/estado`, y acotar la búsqueda o actualización por ambos IDs.
+- **Veredicto:** mejora incorporada al diseño para revisión; requiere confirmación del equipo. El parámetro enviado por el cliente limita accesos cruzados accidentales, pero no reemplaza autenticación.
+- **Verificación:** contrasté las entradas, errores y validaciones de ambas rutas en `docs/api-pedidos.md`; el contrato devuelve `404` cuando no hay un pedido de esa cooperativa con el ID recibido. No se ejecutaron tests porque este cambio modifica documentación de diseño, no código.
