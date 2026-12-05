@@ -41,3 +41,5 @@ Usaría nuevo-endpoint al convertir este diseño en código. Puedo darle el mism
 - **Ajuste propuesto:** requerir `cooperativaId` en `GET /pedidos/:id` y `PATCH /pedidos/:id/estado`, y acotar la búsqueda o actualización por ambos IDs.
 - **Veredicto:** mejora incorporada al diseño para revisión; requiere confirmación del equipo. El parámetro enviado por el cliente limita accesos cruzados accidentales, pero no reemplaza autenticación.
 - **Verificación:** contrasté las entradas, errores y validaciones de ambas rutas en `docs/api-pedidos.md`; el contrato devuelve `404` cuando no hay un pedido de esa cooperativa con el ID recibido. No se ejecutaron tests porque este cambio modifica documentación de diseño, no código.
+- **Skill:** amplié `nuevo-endpoint` para pedir pruebas de alcance por cooperativa en la API y aclarar que el filtro de interfaz no basta.
+- **Verificación de la skill:** comparé sus restricciones y formato con el contrato actualizado; ambos exigen `cooperativaId` y un caso de acceso cruzado. No se ejecutaron tests porque solo cambiaron instrucciones y documentación.
