@@ -19,7 +19,7 @@
 Definida en `docs/api-pedidos.md`: rutas, validaciones, controladores y servicios en `api/src/`.
 
 ## Skills disponibles
-Están en `.agents/skills/`: `nuevo-endpoint`, `debug-error` y `refactor-seguro`.
+Están en `.agents/skills/`: `nuevo-endpoint`, `debug-error`, `refactor-seguro` y `describir-pr`.
 
 ## No hacer
 - No leer ni modificar archivos `.env`.

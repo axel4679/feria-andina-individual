@@ -76,11 +76,12 @@ export function crearObtenerPedidoControlador(poolDb: PoolTransaccional = pool) 
   ): Promise<void> {
     try {
       const id = res.locals.pedidoId;
-      if (!id) {
-        next(new Error('id de pedido no validado'));
+      const cooperativaId = res.locals.cooperativaIdPedido;
+      if (!id || !cooperativaId) {
+        next(new Error('id o cooperativa de pedido no validados'));
         return;
       }
-      const pedido = await obtenerPedidoPorId(id, poolDb);
+      const pedido = await obtenerPedidoPorId(id, cooperativaId, poolDb);
       if (!pedido) {
         res.status(404).json({ error: 'Pedido no encontrado' });
         return;
@@ -109,7 +110,12 @@ export function crearActualizarEstadoPedidoControlador(poolDb: PoolTransaccional
         next(new Error('Datos de actualización de estado no validados'));
         return;
       }
-      const pedido = await actualizarEstadoPedido(datos.id, datos.estado, poolDb);
+      const pedido = await actualizarEstadoPedido(
+        datos.id,
+        datos.estado,
+        datos.cooperativaId,
+        poolDb
+      );
       if (!pedido) {
         res.status(404).json({ error: 'Pedido no encontrado' });
         return;

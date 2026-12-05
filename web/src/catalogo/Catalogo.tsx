@@ -23,7 +23,14 @@ export interface PropsCatalogo {
  */
 export function Catalogo({ cooperativaId, pagina = 1, alAgregarProducto }: PropsCatalogo) {
   const dispatch = useAppDispatch();
-  const { productos, estado, error } = useAppSelector((raiz) => raiz.catalogo);
+  const { productos, estado, error, consultaSolicitada } = useAppSelector(
+    (raiz) => raiz.catalogo
+  );
+  const consultaCoincide =
+    consultaSolicitada?.cooperativaId === cooperativaId &&
+    consultaSolicitada.pagina === pagina;
+  const estadoVisible = consultaCoincide ? estado : 'cargando';
+  const productosVisibles = consultaCoincide ? productos : [];
 
   useEffect(() => {
     void dispatch(obtenerProductos({ cooperativaId, pagina }));
@@ -31,25 +38,25 @@ export function Catalogo({ cooperativaId, pagina = 1, alAgregarProducto }: Props
 
   return (
     <section className={estilos.contenedor} aria-label="Catálogo de productos">
-      {estado === 'cargando' && (
+      {estadoVisible === 'cargando' && (
         <p role="status" className={estilos.mensaje}>
           Cargando catálogo...
         </p>
       )}
 
-      {estado === 'error' && (
+      {estadoVisible === 'error' && (
         <p role="alert" className={estilos.error}>
           {error ?? 'Ocurrió un error al cargar el catálogo'}
         </p>
       )}
 
-      {estado === 'exito' && productos.length === 0 && (
+      {estadoVisible === 'exito' && productosVisibles.length === 0 && (
         <p className={estilos.mensaje}>No hay productos disponibles para esta cooperativa.</p>
       )}
 
-      {estado === 'exito' && productos.length > 0 && (
+      {estadoVisible === 'exito' && productosVisibles.length > 0 && (
         <ul className={estilos.lista}>
-          {productos.map((producto) => (
+          {productosVisibles.map((producto) => (
             <li key={producto.id} className={estilos.item}>
               <TarjetaProducto producto={producto} alAgregar={alAgregarProducto} />
             </li>

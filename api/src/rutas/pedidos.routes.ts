@@ -8,6 +8,7 @@ import {
 import { pool, type PoolTransaccional } from '../db.js';
 import {
   validarActualizarEstadoPedido,
+  validarCooperativaIdPedido,
   validarCrearPedido,
   validarIdPedido,
   validarListarPedidos,
@@ -22,10 +23,17 @@ import {
 export function crearPedidosRouter(poolDb: PoolTransaccional = pool): Router {
   const router = Router();
   router.get('/pedidos', validarListarPedidos, crearListarPedidosControlador(poolDb));
-  router.get('/pedidos/:id', validarIdPedido, crearObtenerPedidoControlador(poolDb));
+  router.get(
+    '/pedidos/:id',
+    validarIdPedido,
+    validarCooperativaIdPedido,
+    crearObtenerPedidoControlador(poolDb)
+  );
   router.post('/pedidos', validarCrearPedido, crearPedidoControlador(poolDb));
   router.patch(
     '/pedidos/:id/estado',
+    validarIdPedido,
+    validarCooperativaIdPedido,
     validarActualizarEstadoPedido,
     crearActualizarEstadoPedidoControlador(poolDb)
   );

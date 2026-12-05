@@ -11,12 +11,14 @@ export interface EstadoCatalogo {
   productos: ProductoCatalogo[];
   estado: EstadoCargaCatalogo;
   error: string | null;
+  consultaSolicitada: { cooperativaId: number; pagina: number } | null;
 }
 
 const estadoInicial: EstadoCatalogo = {
   productos: [],
   estado: 'inactivo',
   error: null,
+  consultaSolicitada: null,
 };
 
 /**
@@ -103,16 +105,33 @@ export const catalogoSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(obtenerProductos.pending, (estado) => {
+      .addCase(obtenerProductos.pending, (estado, accion) => {
         estado.estado = 'cargando';
         estado.error = null;
+        estado.productos = [];
+        estado.consultaSolicitada = {
+          cooperativaId: accion.meta.arg.cooperativaId,
+          pagina: accion.meta.arg.pagina ?? 1,
+        };
       })
       .addCase(obtenerProductos.fulfilled, (estado, accion) => {
+        if (
+          estado.consultaSolicitada?.cooperativaId !== accion.meta.arg.cooperativaId ||
+          estado.consultaSolicitada.pagina !== (accion.meta.arg.pagina ?? 1)
+        ) {
+          return;
+        }
         estado.estado = 'exito';
         estado.productos = accion.payload;
         estado.error = null;
       })
       .addCase(obtenerProductos.rejected, (estado, accion) => {
+        if (
+          estado.consultaSolicitada?.cooperativaId !== accion.meta.arg.cooperativaId ||
+          estado.consultaSolicitada.pagina !== (accion.meta.arg.pagina ?? 1)
+        ) {
+          return;
+        }
         estado.estado = 'error';
         estado.error = accion.payload ?? accion.error.message ?? 'Error al cargar el catálogo';
       });

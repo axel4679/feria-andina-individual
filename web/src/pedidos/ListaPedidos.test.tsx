@@ -55,7 +55,7 @@ describe('ListaPedidos', () => {
     expect(
       screen.queryByRole('button', { name: 'Marcar como preparado' })
     ).not.toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith('/pedidos/7/estado', {
+    expect(fetchMock).toHaveBeenCalledWith('/pedidos/7/estado?cooperativaId=1', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ estado: 'preparado' }),

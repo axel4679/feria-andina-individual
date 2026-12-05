@@ -20,9 +20,13 @@ export interface PropsListaPedidos {
  */
 export function ListaPedidos({ cooperativaId }: PropsListaPedidos) {
   const dispatch = useAppDispatch();
-  const { pedidos, estadoCarga, error, actualizandoId } = useAppSelector(
+  const { pedidos, estadoCarga, error, actualizandoId, cooperativaIdSolicitada } = useAppSelector(
     (raiz) => raiz.pedidos
   );
+  const cooperativaCoincide = cooperativaIdSolicitada === cooperativaId;
+  const pedidosVisibles = cooperativaCoincide ? pedidos : [];
+  const estadoCargaVisible = cooperativaCoincide ? estadoCarga : 'cargando';
+  const errorVisible = cooperativaCoincide ? error : null;
 
   useEffect(() => {
     void dispatch(obtenerPedidosCooperativa(cooperativaId));
@@ -34,25 +38,25 @@ export function ListaPedidos({ cooperativaId }: PropsListaPedidos) {
         <h2 className={estilos.titulo}>Pedidos recibidos por la cooperativa</h2>
       </div>
 
-      {estadoCarga === 'cargando' && pedidos.length === 0 && (
+      {estadoCargaVisible === 'cargando' && pedidosVisibles.length === 0 && (
         <p className={estilos.mensaje}>Cargando pedidos...</p>
       )}
 
-      {error && (
+      {errorVisible && (
         <p role="alert" className={estilos.error}>
-          {error}
+          {errorVisible}
         </p>
       )}
 
-      {estadoCarga === 'exito' && pedidos.length === 0 && (
+      {estadoCargaVisible === 'exito' && pedidosVisibles.length === 0 && (
         <p className={estilos.mensaje}>
           Todavía no hay pedidos registrados para esta cooperativa.
         </p>
       )}
 
-      {pedidos.length > 0 && (
+      {pedidosVisibles.length > 0 && (
         <ul className={estilos.lista}>
-          {pedidos.map((pedido) => {
+          {pedidosVisibles.map((pedido) => {
             const esPreparado = pedido.estado === 'preparado';
             const totalPedido = calcularTotal(pedido.items);
             return (
@@ -83,7 +87,9 @@ export function ListaPedidos({ cooperativaId }: PropsListaPedidos) {
                     type="button"
                     className={estilos.botonPreparar}
                     disabled={actualizandoId === pedido.id}
-                    onClick={() => void dispatch(marcarPedidoPreparado(pedido.id))}
+                    onClick={() =>
+                      void dispatch(marcarPedidoPreparado({ pedidoId: pedido.id, cooperativaId }))
+                    }
                   >
                     {actualizandoId === pedido.id
                       ? 'Actualizando...'

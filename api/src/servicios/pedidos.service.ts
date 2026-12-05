@@ -220,11 +220,12 @@ export async function listarPedidosPorCooperativa(
  */
 export async function obtenerPedidoPorId(
   id: number,
+  cooperativaId: number,
   poolDb: PoolTransaccional = pool
 ): Promise<PedidoDetalle | null> {
   const resPedido = await poolDb.query<FilaPedidoCabecera>(
-    'SELECT id, cooperativa_id, estado FROM pedidos WHERE id = $1',
-    [id]
+    'SELECT id, cooperativa_id, estado FROM pedidos WHERE id = $1 AND cooperativa_id = $2',
+    [id, cooperativaId]
   );
   if (resPedido.rows.length === 0) {
     return null;
@@ -243,11 +244,12 @@ export async function obtenerPedidoPorId(
 export async function actualizarEstadoPedido(
   id: number,
   estado: 'preparado',
+  cooperativaId: number,
   poolDb: PoolTransaccional = pool
 ): Promise<PedidoDetalle | null> {
   const resActualizado = await poolDb.query<FilaPedidoCabecera>(
-    'UPDATE pedidos SET estado = $1 WHERE id = $2 RETURNING id, cooperativa_id, estado',
-    [estado, id]
+    'UPDATE pedidos SET estado = $1 WHERE id = $2 AND cooperativa_id = $3 RETURNING id, cooperativa_id, estado',
+    [estado, id, cooperativaId]
   );
   if (resActualizado.rows.length === 0) {
     return null;

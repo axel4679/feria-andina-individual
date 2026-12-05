@@ -24,6 +24,7 @@ export interface CrearPedidoEntrada {
  */
 export interface ActualizarEstadoPedidoEntrada {
   id: number;
+  cooperativaId: number;
   estado: 'preparado';
 }
 
@@ -33,6 +34,7 @@ export interface ActualizarEstadoPedidoEntrada {
 export interface LocalsPedidos {
   crearPedido?: CrearPedidoEntrada;
   cooperativaIdPedidos?: number;
+  cooperativaIdPedido?: number;
   pedidoId?: number;
   actualizarEstadoPedido?: ActualizarEstadoPedidoEntrada;
 }
@@ -159,6 +161,23 @@ export function validarIdPedido(
 }
 
 /**
+ * Valida la cooperativa solicitante para consultar o modificar un pedido por ID.
+ */
+export function validarCooperativaIdPedido(
+  req: Request,
+  res: Response<unknown, LocalsPedidos>,
+  next: NextFunction
+): void {
+  const cooperativaId = parsearEnteroPositivoCadena(req.query.cooperativaId);
+  if (cooperativaId === null) {
+    res.status(400).json({ error: 'cooperativaId debe ser un entero positivo' });
+    return;
+  }
+  res.locals.cooperativaIdPedido = cooperativaId;
+  next();
+}
+
+/**
  * Valida el parámetro `:id` y el estado destino (`preparado`) en `PATCH /pedidos/:id/estado`.
  */
 export function validarActualizarEstadoPedido(
@@ -184,6 +203,12 @@ export function validarActualizarEstadoPedido(
     return;
   }
 
-  res.locals.actualizarEstadoPedido = { id, estado };
+  const cooperativaId = res.locals.cooperativaIdPedido;
+  if (!cooperativaId) {
+    res.status(400).json({ error: 'cooperativaId debe ser un entero positivo' });
+    return;
+  }
+
+  res.locals.actualizarEstadoPedido = { id, cooperativaId, estado };
   next();
 }

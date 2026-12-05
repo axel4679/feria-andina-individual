@@ -170,7 +170,7 @@ describe('POST /pedidos (integración con base de prueba)', () => {
       .post('/pedidos')
       .send({ cooperativaId: 1, items: [{ productoId: 2, cantidad: 1 }] });
 
-    const encontrado = await request(contexto.app).get('/pedidos/1');
+    const encontrado = await request(contexto.app).get('/pedidos/1?cooperativaId=1');
     expect(encontrado.status).toBe(200);
     expect(encontrado.body).toEqual({
       id: 1,
@@ -179,11 +179,18 @@ describe('POST /pedidos (integración con base de prueba)', () => {
       items: [{ productoId: 2, nombre: 'Miel de monte', precio: 3800, cantidad: 1 }],
     });
 
-    const idInvalido = await request(contexto.app).get('/pedidos/abc');
+    const idInvalido = await request(contexto.app).get('/pedidos/abc?cooperativaId=1');
     expect(idInvalido.status).toBe(400);
     expect(idInvalido.body).toEqual({ error: 'id inválido' });
 
-    const noExiste = await request(contexto.app).get('/pedidos/999');
+    const cooperativaAjena = await request(contexto.app).get('/pedidos/1?cooperativaId=2');
+    expect(cooperativaAjena.status).toBe(404);
+
+    const sinCooperativa = await request(contexto.app).get('/pedidos/1');
+    expect(sinCooperativa.status).toBe(400);
+    expect(sinCooperativa.body).toEqual({ error: 'cooperativaId debe ser un entero positivo' });
+
+    const noExiste = await request(contexto.app).get('/pedidos/999?cooperativaId=1');
     expect(noExiste.status).toBe(404);
     expect(noExiste.body).toEqual({ error: 'Pedido no encontrado' });
   });
@@ -193,26 +200,39 @@ describe('POST /pedidos (integración con base de prueba)', () => {
       .post('/pedidos')
       .send({ cooperativaId: 1, items: [{ productoId: 1, cantidad: 1 }] });
 
+    const cooperativaAjena = await request(contexto.app)
+      .patch('/pedidos/1/estado?cooperativaId=2')
+      .send({ estado: 'preparado' });
+    expect(cooperativaAjena.status).toBe(404);
+    expect(contexto.db.public.one('SELECT estado FROM pedidos WHERE id = 1')).toEqual({
+      estado: 'pendiente',
+    });
+
     const preparado = await request(contexto.app)
-      .patch('/pedidos/1/estado')
+      .patch('/pedidos/1/estado?cooperativaId=1')
       .send({ estado: 'preparado' });
 
     expect(preparado.status).toBe(200);
     expect(preparado.body.estado).toBe('preparado');
 
     const repetido = await request(contexto.app)
-      .patch('/pedidos/1/estado')
+      .patch('/pedidos/1/estado?cooperativaId=1')
       .send({ estado: 'preparado' });
     expect(repetido.status).toBe(200);
     expect(repetido.body.estado).toBe('preparado');
 
     const volverPendiente = await request(contexto.app)
-      .patch('/pedidos/1/estado')
+      .patch('/pedidos/1/estado?cooperativaId=1')
       .send({ estado: 'pendiente' });
     expect(volverPendiente.status).toBe(400);
 
+    const sinCooperativa = await request(contexto.app)
+      .patch('/pedidos/1/estado')
+      .send({ estado: 'preparado' });
+    expect(sinCooperativa.status).toBe(400);
+
     const noExiste = await request(contexto.app)
-      .patch('/pedidos/999/estado')
+      .patch('/pedidos/999/estado?cooperativaId=1')
       .send({ estado: 'preparado' });
     expect(noExiste.status).toBe(404);
   });

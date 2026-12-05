@@ -5,6 +5,14 @@ Todos los cambios notables de **Feria Andina** se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/) (`SemVer 2.0.0`).
 
 ## [Unreleased]
+### Added
+- `docs/cheatsheet.md` con prompts, comandos existentes, reglas del repo, errores típicos y ejemplos de uso de las skills ligados a evidencia del proyecto.
+
+### Changed
+- `GET /pedidos/{id}` y `PATCH /pedidos/{id}/estado` requieren `cooperativaId` y limitan la consulta o actualización al pedido que pertenezca a esa cooperativa; el frontend envía ese alcance, limpia resultados anteriores y descarta respuestas atrasadas al cambiar de cooperativa.
+- Actualizados `README.md`, `docs/api-pedidos.md` y `docs/openapi.yaml` para reflejar el alcance por cooperativa y el límite de autorización mientras no haya autenticación.
+- README ahora distingue datos demo de PostgreSQL externo, explica que los scripts no cargan `.env`, documenta los comandos actuales y enlaza los documentos de entrega. No se afirma una verificación nueva en clon limpio.
+- OpenAPI documenta la limitación de autenticación del `cooperativaId` enviado por el cliente y las respuestas 500 de consulta/actualización de pedidos.
 
 ## [0.4.0] - 2026-12-04
 ### Added
