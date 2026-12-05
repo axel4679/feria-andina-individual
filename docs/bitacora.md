@@ -2,7 +2,7 @@
 
 ## Alcance y fuentes
 
-Esta bitácora consolida `bitacora-m2.md` a `bitacora-m5.md`, los commits disponibles en el historial local y los cambios locales revisados el 2026-12-04. Los cambios de aislamiento por cooperativa, control de respuestas atrasadas, CSS móvil y documentación se encontraban sin commit al redactarla; se identifican como trabajo local, no como decisión ya aprobada por todo el equipo.
+Esta bitácora consolida `bitacora-m2.md` a `bitacora-m5.md`, los commits disponibles en el historial local y los cambios revisados el 2026-12-04. El commit local `538ee4b` contiene cambios de aislamiento por cooperativa, control de respuestas atrasadas, CSS móvil y documentación; todavía no está publicado ni integrado en `main`, y no se presenta como decisión aprobada por todo el equipo.
 
 Las bitácoras originales registran actividad de Codex y Antigravity. No siempre identifican quién tomó la decisión final, duración de cada tarea ni todos los prompts completos; esos datos no se infieren aquí.
 
@@ -26,9 +26,9 @@ Las bitácoras originales registran actividad de Codex y Antigravity. No siempre
 | M5 · README / scripts | Corregir README y añadir `lint`/`check` para API y web. | **Aceptada y verificada entonces.** | M5 registra clon limpio, comandos y cobertura de aquel estado. La verificación no representa los cambios locales actuales. |
 | M5 · CI | Ejecutar chequeos de API/web en PR a `main`. | **Implementada; resultado histórico verde documentado.** | `.github/workflows/ci.yml`; M5 enlaza corrida roja intencional `47412583517` y corrida verde `47413167487`. No acreditan el commit actual ni la CI en `main` con el MVP final. |
 | M5 · ensayo de CI | Cambiar temporalmente “Sin stock” por “Agotado” para provocar fallo. | **Prueba intencional aceptada como demostración de CI; código restaurado.** | Commits `af70e54` y `b1d1223`; M5 registra tests que fallaron y luego pasaron. No contar como retrabajo accidental de producto. |
-| MVP · commits `4be2e9e` a `80efdcb` | Completar UI navegable, creación y consulta de pedidos, preparación y contrato OpenAPI. | **Implementada en la rama `mvp`.** | Commits de backend/frontend y suites de pedidos. En la verificación local más reciente, `npm.cmd run check` pasó con 15 tests de API y 17 de web. `main` sigue en `6bf02ab`. |
-| Trabajo local · 2026-12-04 | Exigir `cooperativaId` para consulta/cambio de pedido por ID y comparar el propietario en SQL. | **Guardia parcial implementada; requiere confirmar contrato y decisión del equipo.** | Tests API verifican 404 con otra cooperativa y que el estado no cambie. El parámetro es controlado por el cliente, así que no es autenticación. Cambios aún sin commit. |
-| Trabajo local · 2026-12-04 | Borrar resultados previos y descartar respuestas asíncronas de otra cooperativa; ajustar grillas estrechas. | **Implementada localmente; revisión visual móvil pendiente.** | Tests de reducers para respuesta atrasada; CSS apila la grilla principal hasta 860 px. Checks actuales: web 17 tests. Cambios aún sin commit. |
+| MVP · commits `4be2e9e` a `80efdcb` y trabajo local posterior | Completar UI navegable, creación y consulta de pedidos, preparación y contrato OpenAPI. | **Implementada en `mvp`; integración pendiente.** | Commits de backend/frontend y suites de pedidos. En la verificación local más reciente, `npm.cmd run check` pasó con 15 tests de API y 17 de web. `main` sigue en `6bf02ab`. |
+| Trabajo local · commit `538ee4b` | Exigir `cooperativaId` para consulta/cambio de pedido por ID y comparar el propietario en SQL. | **Guardia parcial implementada; requiere confirmar contrato y decisión del equipo.** | Tests API verifican 404 con otra cooperativa y que el estado no cambie. El parámetro es controlado por el cliente, así que no es autenticación. Commit local aún no publicado. |
+| Trabajo local · commit `538ee4b` | Borrar resultados previos y descartar respuestas asíncronas de otra cooperativa; ajustar grillas estrechas. | **Implementada; revisión visual móvil pendiente.** | Tests de reducers para respuesta atrasada; CSS apila la grilla principal hasta 860 px. Checks actuales: web 17 tests. Commit local aún no publicado. |
 
 ## Registro de uso de IA
 
