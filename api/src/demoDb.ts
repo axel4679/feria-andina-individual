@@ -15,6 +15,11 @@ export function crearPoolDemo(): PoolTransaccional {
       id SERIAL PRIMARY KEY,
       nombre TEXT NOT NULL
     );
+    CREATE TABLE cuentas_cooperativa (
+      cooperativa_id INTEGER PRIMARY KEY REFERENCES cooperativas(id),
+      hash_contrasena TEXT NOT NULL,
+      rol TEXT NOT NULL DEFAULT 'vendedor' CHECK (rol IN ('vendedor', 'comprador'))
+    );
     CREATE TABLE productos (
       id SERIAL PRIMARY KEY,
       cooperativa_id INTEGER NOT NULL REFERENCES cooperativas(id),
@@ -25,6 +30,7 @@ export function crearPoolDemo(): PoolTransaccional {
     CREATE TABLE pedidos (
       id SERIAL PRIMARY KEY,
       cooperativa_id INTEGER NOT NULL REFERENCES cooperativas(id),
+      comprador_id INTEGER REFERENCES cooperativas(id),
       estado TEXT NOT NULL
     );
     CREATE TABLE items_pedido (

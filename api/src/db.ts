@@ -5,6 +5,7 @@ import { Pool, type QueryResultRow } from 'pg';
  */
 export interface ProductoResumen {
   id: number;
+  cooperativaId: number;
   nombre: string;
   precio: number;
   stock: number;

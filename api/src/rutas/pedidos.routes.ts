@@ -6,6 +6,7 @@ import {
   crearPedidoControlador,
 } from '../controladores/pedidos.controller.js';
 import { pool, type PoolTransaccional } from '../db.js';
+import { exigirRolVendedor } from '../autenticacion.js';
 import {
   validarActualizarEstadoPedido,
   validarCooperativaIdPedido,
@@ -32,6 +33,7 @@ export function crearPedidosRouter(poolDb: PoolTransaccional = pool): Router {
   router.post('/pedidos', validarCrearPedido, crearPedidoControlador(poolDb));
   router.patch(
     '/pedidos/:id/estado',
+    exigirRolVendedor,
     validarIdPedido,
     validarCooperativaIdPedido,
     validarActualizarEstadoPedido,

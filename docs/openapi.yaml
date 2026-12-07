@@ -1,34 +1,89 @@
 openapi: 3.0.3
 info:
   title: Feria Andina API
-  version: 0.4.0
+  version: 0.6.0
   description: >
-    Contrato OpenAPI de los endpoints implementados en `api/src/rutas/`:
-    consulta paginada de catálogo por cooperativa (`GET /productos`) y
-    creación, consulta y preparación de pedidos (`/pedidos`). Las consultas
-    y actualizaciones por ID comprueban el `cooperativaId` enviado por el cliente;
-    este parámetro no autentica al solicitante.
+    Registro abierto de cuentas vendedoras y compradoras con JWT en cookie HttpOnly.
+    Cada alta crea una identidad nueva; productos y pedidos se consultan según el
+    rol y la identidad derivados de la sesión, nunca de IDs enviados por el cliente.
 servers:
   - url: http://localhost:3000
     description: Servidor local de desarrollo
 
+security:
+  - cookieAuth: []
+
 paths:
+  /registro:
+    post:
+      summary: Registrar una cuenta vendedora o compradora
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroCuenta'
+      responses:
+        '201':
+          description: Cuenta creada con el rol solicitado y sesión enviada en cookie HttpOnly.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaSesion'
+        '400': { description: Nombre, rol o contraseña faltantes o inválidos. }
+        '500': { description: Error interno genérico; no se crea una cuenta parcial. }
+  /sesion:
+    post:
+      summary: Iniciar sesión de cooperativa
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cooperativaId, contrasena]
+              properties:
+                cooperativaId: { type: integer, minimum: 1 }
+                contrasena: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: Sesión creada; JWT enviado en cookie HttpOnly.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaSesion'
+        '400': { description: Campos faltantes o inválidos. }
+        '401': { description: Credenciales inválidas. }
+    get:
+      summary: Consultar sesión actual
+      responses:
+        '200':
+          description: Identidad autenticada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaSesion'
+        '401': { description: Sesión ausente o vencida. }
+    delete:
+      summary: Cerrar sesión
+      security: []
+      responses:
+        '204': { description: Cookie de sesión limpiada. }
   /productos:
     get:
-      summary: Listar productos de una cooperativa
-      description: >
-        Devuelve los productos de la cooperativa indicada, ordenados por `id`
-        ascendente y paginados de a 20 unidades.
+      summary: Listar el catálogo según el rol
+      description: Devuelve productos propios a vendedores y el catálogo completo o filtrado por cooperativa a compradores, ordenados por ID y paginados de a 20.
       parameters:
         - name: cooperativaId
           in: query
-          required: true
-          description: Identificador entero positivo de la cooperativa (32 bits).
+          required: false
+          description: Filtro de cooperativa disponible para compradores; se ignora para vendedores, cuyo catálogo siempre se acota a su sesión.
           schema:
             type: integer
             minimum: 1
             maximum: 2147483647
-            example: 1
         - name: pagina
           in: query
           required: false
@@ -41,7 +96,7 @@ paths:
             example: 1
       responses:
         '200':
-          description: Listado paginado de productos de la cooperativa.
+          description: Listado paginado propio (vendedor) o completo (comprador).
           content:
             application/json:
               schema:
@@ -49,13 +104,14 @@ paths:
                 items:
                   $ref: '#/components/schemas/ProductoResumen'
         '400':
-          description: Parámetro `cooperativaId` o `pagina` faltante, inválido o fuera de rango.
+          description: Página inválida o fuera de rango.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorRespuesta'
               example:
-                error: cooperativaId debe ser un entero positivo
+                error: pagina debe ser un entero positivo
+        '401': { description: Sesión ausente o vencida. }
         '500':
           description: Error interno del servidor (sin exponer detalles de infraestructura).
           content:
@@ -64,39 +120,57 @@ paths:
                 $ref: '#/components/schemas/ErrorRespuesta'
               example:
                 error: Error interno del servidor
+    post:
+      summary: Crear producto propio (vendedor)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntradaProducto'
+      responses:
+        '201': { description: Producto creado en la cooperativa autenticada. }
+        '400': { description: Nombre, precio o stock inválidos. }
+        '401': { description: Sesión ausente o vencida. }
+        '403': { description: Rol insuficiente. }
+        '500': { description: Error interno genérico. }
+
+  /productos/{id}:
+    put:
+      summary: Editar producto propio (vendedor)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 2147483647 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntradaProducto'
+      responses:
+        '200': { description: Producto actualizado. }
+        '400': { description: ID o datos inválidos. }
+        '401': { description: Sesión ausente o vencida. }
+        '403': { description: Rol insuficiente. }
+        '404': { description: Producto ajeno o inexistente. }
+        '500': { description: Error interno genérico. }
 
   /pedidos:
     get:
-      summary: Listar pedidos de una cooperativa
-      description: >
-        Devuelve los pedidos realizados a la cooperativa indicada, con su estado
-        e ítems detallados, ordenados del más reciente al más antiguo. El query
-        filtra por cooperativa, pero no autentica al solicitante.
-      parameters:
-        - name: cooperativaId
-          in: query
-          required: true
-          description: Identificador entero positivo de la cooperativa.
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 2147483647
-            example: 1
+      summary: Listar historial o pedidos recibidos
+      description: Devuelve las compras propias al comprador o los pedidos destinados a la cooperativa del vendedor autenticado.
       responses:
         '200':
-          description: Listado de pedidos de la cooperativa.
+          description: Historial del comprador o pedidos entrantes del vendedor autenticado.
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/PedidoDetalle'
-        '400':
-          description: Parámetro `cooperativaId` faltante o inválido.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
+        '401': { description: Sesión ausente o vencida. }
         '500':
           description: Error interno del servidor.
           content:
@@ -105,12 +179,14 @@ paths:
                 $ref: '#/components/schemas/ErrorRespuesta'
 
     post:
-      summary: Crear un pedido para una cooperativa
+      summary: Crear una compra
       description: >
-        Crea un pedido en estado `pendiente` dentro de una transacción SQL.
-        Verifica que la cooperativa y todos los productos existan, que todos los
-        productos pertenezcan a la misma cooperativa y que haya stock suficiente
-        acumulado por producto antes de descontar inventario.
+        Crea un pedido dentro de una transacción. Para compradores, registra como
+        comprador a la identidad de sesión y deriva el vendedor desde los productos.
+        Por compatibilidad, una cuenta vendedora también puede pedir productos propios;
+        ese pedido no tiene comprador asociado. Todos los ítems deben pertenecer a
+        una sola cooperativa y tener stock suficiente. No se aceptan IDs de propietario
+        desde el cuerpo de la solicitud.
       requestBody:
         required: true
         content:
@@ -118,7 +194,6 @@ paths:
             schema:
               $ref: '#/components/schemas/CrearPedidoEntrada'
             example:
-              cooperativaId: 1
               items:
                 - productoId: 1
                   cantidad: 2
@@ -133,16 +208,17 @@ paths:
                 $ref: '#/components/schemas/PedidoCreado'
               example:
                 id: 1
+        '401': { description: Sesión ausente o vencida. }
         '400':
-          description: Cuerpo inválido, lista de ítems vacía, cantidades inválidas o producto de otra cooperativa.
+          description: Cuerpo inválido, lista de ítems vacía, cantidades inválidas o productos de varios vendedores.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorRespuesta'
               example:
-                error: Todos los productos deben pertenecer a la cooperativa del pedido
+                error: Cada pedido debe contener productos de una sola cooperativa
         '404':
-          description: La cooperativa o alguno de los productos solicitados no existe.
+          description: Alguno de los productos solicitados no existe.
           content:
             application/json:
               schema:
@@ -169,21 +245,11 @@ paths:
   /pedidos/{id}:
     get:
       summary: Consultar un pedido por ID
-      description: >
-        Requiere `cooperativaId` y devuelve el pedido solo si coincide con su
-        cooperativa. El parámetro enviado por el cliente no autentica al solicitante.
+      description: Solo devuelve el pedido si fue realizado por el comprador autenticado o recibido por el vendedor autenticado.
       parameters:
         - name: id
           in: path
           required: true
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 2147483647
-        - name: cooperativaId
-          in: query
-          required: true
-          description: Cooperativa a la que debe pertenecer el pedido.
           schema:
             type: integer
             minimum: 1
@@ -196,13 +262,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/PedidoDetalle'
         '400':
-          description: ID o cooperativa inválidos.
+          description: ID inválido.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorRespuesta'
+        '401': { description: Sesión ausente o vencida. }
         '404':
-          description: Pedido inexistente o que no pertenece a la cooperativa indicada.
+          description: Pedido inexistente o ajeno a la identidad autenticada.
           content:
             application/json:
               schema:
@@ -217,21 +284,11 @@ paths:
   /pedidos/{id}/estado:
     patch:
       summary: Marcar un pedido como preparado
-      description: >
-        Solo actualiza el pedido si pertenece a la cooperativa indicada. El
-        parámetro enviado por el cliente no autentica al solicitante.
+      description: Solo un vendedor puede actualizar pedidos destinados a su cooperativa.
       parameters:
         - name: id
           in: path
           required: true
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 2147483647
-        - name: cooperativaId
-          in: query
-          required: true
-          description: Cooperativa propietaria del pedido.
           schema:
             type: integer
             minimum: 1
@@ -257,13 +314,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/PedidoDetalle'
         '400':
-          description: ID, cooperativa o estado inválidos.
+          description: ID o estado inválidos.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorRespuesta'
+        '401': { description: Sesión ausente o vencida. }
+        '403': { description: Rol comprador no puede preparar pedidos. }
         '404':
-          description: Pedido inexistente o que no pertenece a la cooperativa indicada.
+          description: Pedido inexistente o ajeno a la cooperativa autenticada.
           content:
             application/json:
               schema:
@@ -276,11 +335,37 @@ paths:
                 $ref: '#/components/schemas/ErrorRespuesta'
 
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: feria_sesion
   schemas:
+    CuentaSesion:
+      type: object
+      required: [cooperativaId, rol]
+      properties:
+        cooperativaId: { type: integer, minimum: 1 }
+        rol: { type: string, enum: [vendedor, comprador] }
+    RegistroCuenta:
+      type: object
+      required: [nombreCuenta, rol, contrasena]
+      properties:
+        nombreCuenta: { type: string, minLength: 2, maxLength: 100 }
+        rol: { type: string, enum: [vendedor, comprador] }
+        contrasena: { type: string, minLength: 12, maxLength: 200 }
+    EntradaProducto:
+      type: object
+      required: [nombre, precio, stock]
+      properties:
+        nombre: { type: string, minLength: 2, maxLength: 100 }
+        precio: { type: integer, minimum: 1, maximum: 2147483647 }
+        stock: { type: integer, minimum: 0, maximum: 2147483647 }
     ProductoResumen:
       type: object
       required:
         - id
+        - cooperativaId
         - nombre
         - precio
         - stock
@@ -288,6 +373,9 @@ components:
         id:
           type: integer
           example: 1
+        cooperativaId:
+          type: integer
+          example: 2
         nombre:
           type: string
           example: Quinoa orgánica 500g
@@ -318,14 +406,8 @@ components:
     CrearPedidoEntrada:
       type: object
       required:
-        - cooperativaId
         - items
       properties:
-        cooperativaId:
-          type: integer
-          minimum: 1
-          maximum: 2147483647
-          example: 1
         items:
           type: array
           minItems: 1

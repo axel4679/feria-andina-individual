@@ -10,6 +10,7 @@ import estilos from './ListaPedidos.module.css';
  */
 export interface PropsListaPedidos {
   cooperativaId: number;
+  rol: 'vendedor' | 'comprador';
 }
 
 /**
@@ -18,7 +19,7 @@ export interface PropsListaPedidos {
  *
  * @param props - Identificador de la cooperativa seleccionada.
  */
-export function ListaPedidos({ cooperativaId }: PropsListaPedidos) {
+export function ListaPedidos({ cooperativaId, rol }: PropsListaPedidos) {
   const dispatch = useAppDispatch();
   const { pedidos, estadoCarga, error, actualizandoId, cooperativaIdSolicitada } = useAppSelector(
     (raiz) => raiz.pedidos
@@ -35,7 +36,7 @@ export function ListaPedidos({ cooperativaId }: PropsListaPedidos) {
   return (
     <section className={estilos.contenedor} aria-label="Pedidos de la cooperativa">
       <div className={estilos.encabezado}>
-        <h2 className={estilos.titulo}>Pedidos recibidos por la cooperativa</h2>
+        <h2 className={estilos.titulo}>{rol === 'comprador' ? 'Historial de compras' : 'Pedidos recibidos por la cooperativa'}</h2>
       </div>
 
       {estadoCargaVisible === 'cargando' && pedidosVisibles.length === 0 && (
@@ -49,9 +50,7 @@ export function ListaPedidos({ cooperativaId }: PropsListaPedidos) {
       )}
 
       {estadoCargaVisible === 'exito' && pedidosVisibles.length === 0 && (
-        <p className={estilos.mensaje}>
-          Todavía no hay pedidos registrados para esta cooperativa.
-        </p>
+        <p className={estilos.mensaje}>{rol === 'comprador' ? 'Todavía no realizaste compras.' : 'Todavía no hay pedidos registrados para esta cooperativa.'}</p>
       )}
 
       {pedidosVisibles.length > 0 && (
@@ -82,7 +81,7 @@ export function ListaPedidos({ cooperativaId }: PropsListaPedidos) {
 
                 <p className={estilos.total}>Total: {formatearPrecioPesos(totalPedido)}</p>
 
-                {!esPreparado && (
+                {rol === 'vendedor' && !esPreparado && (
                   <button
                     type="button"
                     className={estilos.botonPreparar}

@@ -1,31 +1,30 @@
 # API de productos de Feria Andina
 
-Documentación del endpoint del catálogo de productos por cooperativa.
-
 ## Endpoint
 
-`GET /productos`
+Todas las rutas requieren cookie `feria_sesion`; la identidad y el rol se derivan del JWT y se ignoran IDs de propietario enviados por el cliente. Vendedores consultan solo productos propios; compradores consultan el catálogo completo o filtran por una de las cooperativas, con paginación aplicada por la API. Cada producto incluye `cooperativaId` para identificar públicamente al vendedor. Solo vendedores pueden crear o editar productos y la API aplica el propietario autenticado en el SQL.
 
-Devuelve el listado paginado de productos pertenecientes a una cooperativa, incluyendo únicamente las columnas requeridas por el frontend (`id`, `nombre`, `precio`, `stock`).
-
-### Parámetros de consulta (query params)
-
-| Parámetro | Obligatorio | Tipo | Regla |
-|---|---|---|---|
-| `cooperativaId` | Sí | Entero positivo | Debe ser un número entero mayor a `0`. |
-| `pagina` | No | Entero positivo | Por defecto `1`. Página de 20 elementos (`LIMIT 20 OFFSET (pagina - 1) * 20`). |
-
-### Respuestas
-
-| Código | Descripción | Cuerpo de ejemplo |
+| Método y ruta | Datos | Respuestas |
 |---|---|---|
-| `200` | Listado de productos de la cooperativa | `[{"id": 1, "nombre": "Quinoa orgánica 500g", "precio": 2500, "stock": 12}]` |
-| `400` | Parámetro faltante o inválido | `{"error": "cooperativaId debe ser un entero positivo"}` |
-| `500` | Error inesperado del servidor (sin exponer detalle interno) | `{"error": "Error interno del servidor"}` |
+| `GET /productos` | `pagina` opcional; `cooperativaId` opcional para filtro comprador. | `200` catálogo propio para vendedor o catálogo comprador completo/filtrado, paginado de a 20; `400` parámetros inválidos; `401` sin sesión. |
+| `POST /productos` | `nombre` (2–100), `precio` entero positivo y `stock` entero no negativo. | `201` producto creado; `400` datos inválidos; `401` sesión ausente; `403` rol insuficiente. |
+| `PUT /productos/:id` | Mismos campos; propietario no aceptado desde el cliente. | `200` producto actualizado; `400` entrada/ID inválidos; `401` sin sesión; `403` rol insuficiente; `404` producto ajeno o inexistente. |
 
-## Estructura en Express
+| Parámetro | Obligatorio | Regla |
+|---|---|---|
+| `pagina` | No | Entero positivo, por defecto `1`; páginas de 20 elementos. |
+| `cooperativaId` | No | Entero positivo; los compradores filtran por cooperativa. En cuentas vendedoras se ignora y se mantiene el catálogo propio. |
 
-- `api/src/rutas/productos.routes.ts`: registra `GET /productos` con validación previa.
-- `api/src/validaciones/productos.validaciones.ts`: valida `cooperativaId` y `pagina` antes de invocar al servicio.
-- `api/src/controladores/productos.controller.ts`: lee los parámetros validados, llama al servicio y delega errores inesperados.
-- `api/src/servicios/productos.service.ts`: ejecuta la consulta SQL parametrizada (`$1`, `$2`, `$3`) seleccionando únicamente `id`, `nombre`, `precio` y `stock`.
+| Código | Descripción |
+|---|---|
+| `200` | Listado paginado. |
+| `400` | Página inválida. |
+| `401` | Sesión ausente o vencida. |
+| `500` | Error genérico sin detalle interno. |
+
+## Estructura
+
+- `api/src/rutas/productos.routes.ts`: conecta validación y controlador.
+- `api/src/validaciones/productos.validaciones.ts`: toma la cooperativa autenticada y valida página.
+- `api/src/controladores/productos.controller.ts`: llama al servicio con identidad validada.
+- `api/src/servicios/productos.service.ts`: consulta con SQL parametrizado (`$1`, `$2`, `$3`).

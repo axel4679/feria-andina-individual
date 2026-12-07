@@ -11,7 +11,9 @@ import estilos from './Catalogo.module.css';
 export interface PropsCatalogo {
   cooperativaId: number;
   pagina?: number;
+  filtroCooperativaId?: number;
   alAgregarProducto?: (producto: ProductoCatalogo) => void;
+  alEditarProducto?: (producto: ProductoCatalogo) => void;
 }
 
 /**
@@ -21,20 +23,21 @@ export interface PropsCatalogo {
  *
  * @param props - Identificador de la cooperativa, página opcional y callback opcional de carrito.
  */
-export function Catalogo({ cooperativaId, pagina = 1, alAgregarProducto }: PropsCatalogo) {
+export function Catalogo({ cooperativaId, pagina = 1, filtroCooperativaId, alAgregarProducto, alEditarProducto }: PropsCatalogo) {
   const dispatch = useAppDispatch();
   const { productos, estado, error, consultaSolicitada } = useAppSelector(
     (raiz) => raiz.catalogo
   );
   const consultaCoincide =
     consultaSolicitada?.cooperativaId === cooperativaId &&
-    consultaSolicitada.pagina === pagina;
+    consultaSolicitada.pagina === pagina &&
+    consultaSolicitada.filtroCooperativaId === filtroCooperativaId;
   const estadoVisible = consultaCoincide ? estado : 'cargando';
   const productosVisibles = consultaCoincide ? productos : [];
 
   useEffect(() => {
-    void dispatch(obtenerProductos({ cooperativaId, pagina }));
-  }, [dispatch, cooperativaId, pagina]);
+    void dispatch(obtenerProductos({ cooperativaId, pagina, filtroCooperativaId }));
+  }, [dispatch, cooperativaId, pagina, filtroCooperativaId]);
 
   return (
     <section className={estilos.contenedor} aria-label="Catálogo de productos">
@@ -58,7 +61,7 @@ export function Catalogo({ cooperativaId, pagina = 1, alAgregarProducto }: Props
         <ul className={estilos.lista}>
           {productosVisibles.map((producto) => (
             <li key={producto.id} className={estilos.item}>
-              <TarjetaProducto producto={producto} alAgregar={alAgregarProducto} />
+              <TarjetaProducto producto={producto} alAgregar={alAgregarProducto} alEditar={alEditarProducto} />
             </li>
           ))}
         </ul>

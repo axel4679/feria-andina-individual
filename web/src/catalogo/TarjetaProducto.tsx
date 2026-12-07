@@ -7,6 +7,7 @@ import estilos from './TarjetaProducto.module.css';
 export interface PropsTarjetaProducto {
   producto: ProductoCatalogo;
   alAgregar?: (producto: ProductoCatalogo) => void;
+  alEditar?: (producto: ProductoCatalogo) => void;
 }
 
 /**
@@ -29,12 +30,13 @@ export function formatearPrecioPesos(precio: number): string {
  *
  * @param props - Propiedades con los datos del producto y acción opcional para agregar al carrito.
  */
-export function TarjetaProducto({ producto, alAgregar }: PropsTarjetaProducto) {
+export function TarjetaProducto({ producto, alAgregar, alEditar }: PropsTarjetaProducto) {
   const sinStock = producto.stock === 0;
 
   return (
     <article className={estilos.tarjeta}>
       <h3 className={estilos.nombre}>{producto.nombre}</h3>
+      <p>Cooperativa #{producto.cooperativaId}</p>
       <p className={estilos.precio}>{formatearPrecioPesos(producto.precio)}</p>
       {sinStock ? (
         <p className={estilos.sinStock}>Sin stock</p>
@@ -49,6 +51,11 @@ export function TarjetaProducto({ producto, alAgregar }: PropsTarjetaProducto) {
           onClick={() => alAgregar(producto)}
         >
           {sinStock ? 'No disponible' : 'Agregar al carrito'}
+        </button>
+      )}
+      {alEditar && (
+        <button type="button" className={estilos.botonAgregar} onClick={() => alEditar(producto)}>
+          Editar producto
         </button>
       )}
     </article>

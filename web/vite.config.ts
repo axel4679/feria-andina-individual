@@ -8,6 +8,8 @@ export default defineConfig({
     proxy: {
       '/productos': 'http://localhost:3000',
       '/pedidos': 'http://localhost:3000',
+      '/sesion': 'http://localhost:3000',
+      '/registro': 'http://localhost:3000',
     },
   },
 });

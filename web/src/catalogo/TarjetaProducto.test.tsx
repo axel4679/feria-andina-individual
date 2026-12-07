@@ -8,6 +8,7 @@ describe('TarjetaProducto', () => {
       <TarjetaProducto
         producto={{
           id: 1,
+          cooperativaId: 1,
           nombre: 'Quinoa orgánica 500g',
           precio: 2500,
           stock: 12,
@@ -26,6 +27,7 @@ describe('TarjetaProducto', () => {
       <TarjetaProducto
         producto={{
           id: 2,
+          cooperativaId: 1,
           nombre: 'Miel de monte 450g',
           precio: 3800,
           stock: 0,

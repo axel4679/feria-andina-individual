@@ -52,6 +52,39 @@
   font-size: 0.95rem;
 }
 
+.formularioSesion {
+  box-sizing: border-box;
+  width: min(100%, 420px);
+  margin: 10vh auto;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  border: 1px solid #d9d2c5;
+  border-radius: 0.65rem;
+  background: #fff;
+}
+
+.gestionProductos {
+  box-sizing: border-box;
+  max-width: 1120px;
+  margin: 0 auto 1.5rem;
+  padding: 1rem 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  border: 1px solid #d9d2c5;
+  border-radius: 0.65rem;
+  background: #fff;
+}
+
+.gestionProductos h2,
+.gestionProductos p,
+.gestionProductos > div {
+  grid-column: 1 / -1;
+}
+
 .grilla {
   max-width: 1120px;
   margin: 0 auto;

@@ -3,6 +3,7 @@
  */
 export interface ProductoCatalogo {
   id: number;
+  cooperativaId: number;
   nombre: string;
   precio: number;
   stock: number;
@@ -14,4 +15,5 @@ export interface ProductoCatalogo {
 export interface ParametrosCatalogo {
   cooperativaId: number;
   pagina?: number;
+  filtroCooperativaId?: number;
 }

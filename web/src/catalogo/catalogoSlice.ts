@@ -11,7 +11,7 @@ export interface EstadoCatalogo {
   productos: ProductoCatalogo[];
   estado: EstadoCargaCatalogo;
   error: string | null;
-  consultaSolicitada: { cooperativaId: number; pagina: number } | null;
+  consultaSolicitada: { cooperativaId: number; pagina: number; filtroCooperativaId?: number } | null;
 }
 
 const estadoInicial: EstadoCatalogo = {
@@ -54,11 +54,10 @@ async function leerJsonSeguro(respuesta: Response): Promise<unknown> {
 async function solicitarProductos({
   cooperativaId,
   pagina = 1,
+  filtroCooperativaId,
 }: ParametrosCatalogo): Promise<{ ok: true; datos: ProductoCatalogo[] } | { ok: false; error: string }> {
-  const query = new URLSearchParams({
-    cooperativaId: String(cooperativaId),
-    pagina: String(pagina),
-  });
+  const query = new URLSearchParams({ pagina: String(pagina) });
+  if (filtroCooperativaId !== undefined) query.set('cooperativaId', String(filtroCooperativaId));
 
   const respuesta = await fetch(`/productos?${query.toString()}`);
   const cuerpo = await leerJsonSeguro(respuesta);
@@ -112,12 +111,14 @@ export const catalogoSlice = createSlice({
         estado.consultaSolicitada = {
           cooperativaId: accion.meta.arg.cooperativaId,
           pagina: accion.meta.arg.pagina ?? 1,
+          filtroCooperativaId: accion.meta.arg.filtroCooperativaId,
         };
       })
       .addCase(obtenerProductos.fulfilled, (estado, accion) => {
         if (
           estado.consultaSolicitada?.cooperativaId !== accion.meta.arg.cooperativaId ||
-          estado.consultaSolicitada.pagina !== (accion.meta.arg.pagina ?? 1)
+          estado.consultaSolicitada.pagina !== (accion.meta.arg.pagina ?? 1) ||
+          estado.consultaSolicitada.filtroCooperativaId !== accion.meta.arg.filtroCooperativaId
         ) {
           return;
         }
@@ -128,7 +129,8 @@ export const catalogoSlice = createSlice({
       .addCase(obtenerProductos.rejected, (estado, accion) => {
         if (
           estado.consultaSolicitada?.cooperativaId !== accion.meta.arg.cooperativaId ||
-          estado.consultaSolicitada.pagina !== (accion.meta.arg.pagina ?? 1)
+          estado.consultaSolicitada.pagina !== (accion.meta.arg.pagina ?? 1) ||
+          estado.consultaSolicitada.filtroCooperativaId !== accion.meta.arg.filtroCooperativaId
         ) {
           return;
         }

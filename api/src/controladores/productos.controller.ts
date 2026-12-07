@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { pool, type EjecutorConsulta } from '../db.js';
-import { listarProductosPorCooperativa } from '../servicios/productos.service.js';
+import { actualizarProductoVendedor, crearProductoVendedor, listarProductosPorCooperativa } from '../servicios/productos.service.js';
 import type { LocalsProductos } from '../validaciones/productos.validaciones.js';
 
 /**
@@ -32,3 +32,49 @@ export function crearObtenerProductosControlador(ejecutor: EjecutorConsulta = po
  * Controlador por defecto de `GET /productos` usando el pool principal.
  */
 export const obtenerProductos = crearObtenerProductosControlador();
+
+export function crearProductoControlador(ejecutor: EjecutorConsulta = pool) {
+  return async function manejarCrearProducto(
+    _req: Request,
+    res: Response<unknown, LocalsProductos>,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const entrada = res.locals.entradaProducto;
+      const cooperativaId = res.locals.cooperativaIdAutenticada;
+      if (!entrada || !cooperativaId) {
+        next(new Error('Datos de creación de producto no validados'));
+        return;
+      }
+      res.status(201).json(await crearProductoVendedor(entrada, cooperativaId, ejecutor));
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+export function actualizarProductoControlador(ejecutor: EjecutorConsulta = pool) {
+  return async function manejarActualizarProducto(
+    _req: Request,
+    res: Response<unknown, LocalsProductos>,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const entrada = res.locals.entradaProducto;
+      const id = res.locals.idProducto;
+      const cooperativaId = res.locals.cooperativaIdAutenticada;
+      if (!entrada || !id || !cooperativaId) {
+        next(new Error('Datos de actualización de producto no validados'));
+        return;
+      }
+      const producto = await actualizarProductoVendedor(id, entrada, cooperativaId, ejecutor);
+      if (!producto) {
+        res.status(404).json({ error: 'Producto no encontrado' });
+        return;
+      }
+      res.status(200).json(producto);
+    } catch (error) {
+      next(error);
+    }
+  };
+}

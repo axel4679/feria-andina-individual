@@ -16,10 +16,10 @@
 
 ## Comandos existentes
 
-Desde `api/` o `web/`: `npm ci`, `npm run check` (lint + tests), `npm test`, `npm run coverage`, `npm run build`. `npm run dev` inicia cada app. API demo: `localhost:3000`; Vite: `localhost:5173`, proxy de `/productos` y `/pedidos`.
+Desde `api/` o `web/`: `npm ci`, `npm run check` (lint + tests), `npm test`, `npm run coverage`, `npm run build`. `npm run dev` inicia cada app. API demo: `localhost:3000`; Vite: `localhost:5173`, proxy de `/productos`, `/pedidos` y `/sesion`.
 
 ## Reglas y errores típicos
 
 - Seguí `AGENTS.md`: TypeScript estricto sin `any`; nombres en español; validar antes del servicio; SQL con `$1`, `$2` (sin interpolación ni `SELECT *`); 500 genérico; tests por cambio; sin dependencias nuevas; no leer/escribir `.env`, cambiar carpetas ni modificar tests para ocultar fallos. Commits Conventional Commits.
-- No inventes rutas: comprobá `api/src/rutas/` y `docs/openapi.yaml`. GET/PATCH por ID comparan `cooperativaId`, pero ese query no autentica.
+- No inventes rutas: comprobá `api/src/rutas/` y `docs/openapi.yaml`. La sesión JWT HttpOnly identifica cuenta y rol; comprador ve el catálogo e historial propios, vendedor gestiona productos y pedidos de su cooperativa. El `cooperativaId` del cliente no autoriza.
 - No “arregles” un test cambiando su expectativa; reproduce el bug y verifica la corrección. No afirmes clon limpio, CI verde o uso de una skill sin evidencia.

@@ -50,7 +50,7 @@ Plataforma web y API para cooperativas regionales (Alkemy + Provincia de Jujuy �
    npm run coverage
    ```
 
-`npm run coverage` es opcional; `npm run check` ejecuta lint y tests. Los tests de API usan `pg-mem` y no requieren PostgreSQL. Para desarrollo, iniciá `npm run dev` dentro de `api/` y, en otra terminal, `npm run dev` dentro de `web/`. La API inicia con datos demo en `http://localhost:3000` cuando no hay `PGDATABASE` ni `PGHOST`; Vite sirve en `http://localhost:5173` y redirige `/productos` y `/pedidos` a la API.
+`npm run coverage` es opcional; `npm run check` ejecuta lint y tests. Los tests de API usan `pg-mem` y no requieren PostgreSQL. Para desarrollo, iniciá `npm run dev` dentro de `api/` y, en otra terminal, `npm run dev` dentro de `web/`. La API inicia con datos demo en `http://localhost:3000` cuando no hay `PGDATABASE` ni `PGHOST`; Vite sirve en `http://localhost:5173` y redirige `/productos`, `/pedidos`, `/sesion` y `/registro` a la API. Desde el login se puede registrar una cuenta como vendedor o comprador; cada alta crea una identidad nueva, devuelve su ID y abre sesión.
 
 `.env.example` es una plantilla de referencia para PostgreSQL. Los scripts no cargan automáticamente un archivo `.env`: para usar una base externa, configurá las variables `PG*` en el entorno del proceso antes de iniciar la API.
 
@@ -58,19 +58,20 @@ Plataforma web y API para cooperativas regionales (Alkemy + Provincia de Jujuy �
 
 ### En `api/` (`api/package.json`)
 - `npm run typecheck` / `npm run lint`: valida TypeScript en modo estricto (`tsc --noEmit`).
-- `npm test`: ejecuta las suites de Vitest + Supertest (`productos.routes.test.ts` y `pedidos.routes.test.ts`).
+- `npm test`: ejecuta Vitest + Supertest para registro, autenticación, productos y pedidos.
 - `npm run check`: ejecuta `npm run lint && npm test` en un solo paso.
 - `npm run coverage`: ejecuta los tests con reporte de cobertura V8 (`@vitest/coverage-v8`).
+- `npm run generar-hash-cuenta`: genera desde una terminal interactiva una sentencia SQL para aprovisionar una cuenta; solicita la contraseña sin mostrarla.
 
 ### En `web/` (`web/package.json`)
 - `npm run typecheck` / `npm run lint`: valida TypeScript en modo estricto (`tsc --noEmit`).
-- `npm test`: ejecuta los tests de Vitest + Testing Library del carrito, catálogo y pedidos (`App.test.tsx`, `ListaPedidos.test.tsx`, `pedidosSlice.test.ts`, entre otras).
+- `npm test`: ejecuta Vitest + Testing Library del login, carrito, catálogo y pedidos.
 - `npm run check`: ejecuta `npm run lint && npm test` en un solo paso.
 - `npm run coverage`: ejecuta los tests con reporte de cobertura V8 (`@vitest/coverage-v8`).
 
 ## Documentación de la API
-- Especificación OpenAPI: [`docs/openapi.yaml`](docs/openapi.yaml), con catálogo, creación y gestión de pedidos (`GET /pedidos`, `GET /pedidos/{id}`, `POST /pedidos` y `PATCH /pedidos/{id}/estado`). Las consultas y actualizaciones por ID verifican que el pedido pertenezca al `cooperativaId` indicado.
+- Especificación OpenAPI: [`docs/openapi.yaml`](docs/openapi.yaml), con registro, sesión (`POST/GET/DELETE /sesion`), catálogo, gestión de productos y pedidos. Las rutas privadas derivan identidad y rol de la cookie JWT `HttpOnly`.
 - Diseño funcional de referencia: [`docs/api-productos.md`](docs/api-productos.md) y [`docs/api-pedidos.md`](docs/api-pedidos.md).
 - Plan, bitácora, impacto de IA y guía rápida: [`docs/plan.md`](docs/plan.md), [`docs/bitacora.md`](docs/bitacora.md), [`docs/impacto.md`](docs/impacto.md) y [`docs/cheatsheet.md`](docs/cheatsheet.md).
 
-> El MVP todavía no autentica usuarios ni asocia sesiones a cooperativas; `cooperativaId` permite filtrar y comprobar la pertenencia del pedido, pero no es una credencial de autorización.
+En producción, configurá `AUTH_JWT_SECRET` con al menos 32 bytes aleatorios y estables. Las cuentas abiertas se guardan en `cuentas_cooperativa` con hash `scrypt` y un rol vendedor o comprador. Vendedores gestionan sus productos y reciben pedidos para su cooperativa; compradores ven el catálogo, pueden filtrarlo por cooperativa y consultan su historial. Cada compra debe incluir productos de una sola cooperativa. Las bases existentes requieren las columnas `rol` y `pedidos.comprador_id` descritas en [`docs/api-pedidos.md`](docs/api-pedidos.md); la migración debe aplicarse antes de desplegar esta versión.

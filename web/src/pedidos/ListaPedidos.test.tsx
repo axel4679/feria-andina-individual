@@ -35,7 +35,7 @@ describe('ListaPedidos', () => {
 
     render(
       <Provider store={crearStore()}>
-        <ListaPedidos cooperativaId={1} />
+        <ListaPedidos cooperativaId={1} rol="vendedor" />
       </Provider>
     );
 
@@ -55,7 +55,7 @@ describe('ListaPedidos', () => {
     expect(
       screen.queryByRole('button', { name: 'Marcar como preparado' })
     ).not.toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith('/pedidos/7/estado?cooperativaId=1', {
+    expect(fetchMock).toHaveBeenCalledWith('/pedidos/7/estado', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ estado: 'preparado' }),

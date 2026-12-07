@@ -1,13 +1,13 @@
 # Plan de cierre del MVP · Feria Andina
 
-**Estado revisado:** 2026-12-04
-**Rama de trabajo:** `mvp`, con commits locales preparados para PR; el upstream `mio/mvp` sigue en `80efdcb`.
+**Estado revisado:** 2026-12-06
+**Rama de trabajo:** `mvp`, con dos commits locales por delante de `mio/mvp` y cambios locales sin commit.
 **Rama base:** `main` (`6bf02ab`), antecesora de `mvp`.
 **Alcance:** verificación local de API/web aprobada; los commits actuales no están publicados ni integrados.
 
 ## Estado actual
 
-El repo implementa un catálogo por cooperativa, carrito y cálculo de total, creación transaccional de pedidos, listado de pedidos y marcado como preparados. El frontend tiene estilos adaptables: la grilla principal pasa a una columna hasta 860 px. En la última verificación local, `npm.cmd run check` pasó en `api/` (15 tests) y `web/` (17 tests). El aislamiento por consulta, protección contra respuestas atrasadas y documentación requerida están en commits locales de `mvp`, todavía no publicados ni integrados en `main`.
+El repo implementa registro y login de vendedor/comprador, catálogo propio para vendedores y completo/filtrable por cooperativa para compradores, gestión de productos, compra por cooperativa e historial privado. El vendedor recibe pedidos destinados a su cooperativa. El frontend tiene estilos adaptables: la grilla principal pasa a una columna hasta 860 px. El 2026-12-06 `npm.cmd run check` pasó en API (31 tests) y web (22 tests), y ambos builds pasaron tras las ampliaciones. Los cambios están en el árbol local de `mvp`, sin commit ni publicación.
 
 No se encontró una lista con las definiciones exactas de RF1–RF5 en `AGENTS.md`, `docs/`, ni en los mensajes del historial revisado. Por eso, el mapeo de catálogo, carrito, creación, consulta y preparación de pedidos es provisional y debe compararse con la consigna original.
 
@@ -16,7 +16,7 @@ No se encontró una lista con las definiciones exactas de RF1–RF5 en `AGENTS.m
 | Prioridad | Criterio | Estado observado | Siguiente paso verificable |
 |---|---|---|---|
 | Bloqueante | RF1–RF5 exactos | No están definidos en el repo. Los cinco flujos implementados permiten un mapeo tentativo, no confirmar cobertura literal. | Incorporar o consultar la lista original y contrastar cada RF con UI, API y tests. |
-| Bloqueante | Aislamiento de cooperativas | La API compara `cooperativaId` con el pedido al consultar o actualizar por ID; tests cubren un ID de otra cooperativa. Pero ese parámetro lo aporta el cliente y se puede suplantar. No hay autenticación ni sesión asociada a una cooperativa. | Acordar el mecanismo de identidad con el equipo y derivar la cooperativa autenticada en el servidor antes de considerar el aislamiento seguro. |
+| Alta | Aprovisionamiento y operación | Registro abierto crea una identidad nueva con rol fijo al alta: `vendedor` o `comprador`; no admite vincular ni reclamar una identidad existente por ID. | Aplicar `rol` a `cuentas_cooperativa` y `comprador_id` a `pedidos` en bases existentes, configurar `AUTH_JWT_SECRET` estable (32 bytes o más) en producción y añadir límites de frecuencia/mitigación de altas automatizadas antes de exponerlo públicamente. |
 | Alta | Integración en `main` | `main` apunta a `6bf02ab`; `mvp` incluye el MVP y los documentos requeridos en commits locales y está por delante de `mio/mvp`. | Publicar en el remoto acordado y revisar un PR de `mvp` a `main`; integrar solo después de revisar el diff y la autorización del equipo. |
 | Alta | CI de la versión a entregar | El workflow corre en PRs a `main`. La revisión local de GitHub Actions no permitió consultar la página y no hay evidencia de una corrida para los commits locales actuales. M5 registra una corrida verde histórica que no verifica esta versión. | Tras publicar y abrir el PR, confirmar que ambos jobs pasan para su SHA; guardar el enlace exacto. |
 | Alta | Prueba en celular | El CSS usa una sola columna hasta 860 px y las grillas limitan su ancho mínimo. No se hizo comprobación visual en un teléfono o emulador. | Revisar el flujo completo en un viewport móvil realista y registrar dispositivo/ancho, recorrido y resultado. |
@@ -30,7 +30,7 @@ No se encontró una lista con las definiciones exactas de RF1–RF5 en `AGENTS.m
 2. El contrato y el README describen los endpoints y comandos que realmente existen.
 3. API y web pasan `npm run check` en limpio, y la CI pasa para el PR que lleva el MVP a `main`.
 4. La experiencia móvil se revisa visualmente y se registra el resultado.
-5. El aislamiento por cooperativa usa una identidad validada por servidor; el `cooperativaId` de query no se trata como credencial.
+5. El aislamiento usa identidad y rol validados por servidor: compradores ven solo sus pedidos; vendedores ven pedidos asignados a su cooperativa. `POST /pedidos` deriva comprador del JWT y vendedor desde el catálogo; el carrito solo permite una cooperativa por compra. Por compatibilidad, vendedores pueden enviar pedidos de su propio catálogo, sin cuenta compradora asociada.
 6. `docs/bitacora.md`, `docs/impacto.md` y `docs/cheatsheet.md` quedan completos; el equipo confirma los datos marcados para completar.
 7. Se confirma el remoto destino (el upstream actual es el repo individual; `origin` apunta al repo de equipo y tiene `pushurl no_push`), se entrega el enlace al repo acordado y a la última corrida verde de CI sobre `main`.
 

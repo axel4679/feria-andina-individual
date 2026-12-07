@@ -63,7 +63,7 @@ async function leerJson(respuesta: Response): Promise<unknown> {
 }
 
 /**
- * Obtiene los pedidos de una cooperativa mediante `GET /pedidos?cooperativaId=...`.
+ * Obtiene los pedidos de la cooperativa asociada a la cookie de sesión.
  */
 export const obtenerPedidosCooperativa = createAsyncThunk<
   PedidoDetalle[],
@@ -71,8 +71,7 @@ export const obtenerPedidosCooperativa = createAsyncThunk<
   { rejectValue: string }
 >('pedidos/obtenerPorCooperativa', async (cooperativaId, { rejectWithValue }) => {
   try {
-    const query = new URLSearchParams({ cooperativaId: String(cooperativaId) });
-    const respuesta = await fetch(`/pedidos?${query.toString()}`);
+    const respuesta = await fetch('/pedidos');
     const cuerpo = await leerJson(respuesta);
 
     if (!respuesta.ok) {
@@ -93,8 +92,7 @@ export const marcarPedidoPreparado = createAsyncThunk<
   { rejectValue: string }
 >('pedidos/marcarPreparado', async ({ pedidoId, cooperativaId }, { rejectWithValue }) => {
   try {
-    const query = new URLSearchParams({ cooperativaId: String(cooperativaId) });
-    const respuesta = await fetch(`/pedidos/${pedidoId}/estado?${query.toString()}`, {
+    const respuesta = await fetch(`/pedidos/${pedidoId}/estado`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ estado: 'preparado' }),

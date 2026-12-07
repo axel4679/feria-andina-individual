@@ -6,6 +6,7 @@ import type { ProductoCatalogo } from '../catalogo/tipos';
  */
 export interface ItemCarritoPedido {
   productoId: number;
+  cooperativaId: number;
   nombre: string;
   precio: number;
   cantidad: number;
@@ -63,7 +64,6 @@ export const confirmarPedido = createAsyncThunk<
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        cooperativaId,
         items: items.map(({ productoId, cantidad }) => ({ productoId, cantidad })),
       }),
     });
@@ -95,6 +95,11 @@ export const carritoSlice = createSlice({
     /** Agrega una unidad de un producto al carrito o incrementa su cantidad. */
     agregarProducto: (estado, accion: PayloadAction<ProductoCatalogo>) => {
       const producto = accion.payload;
+      if (estado.items.length > 0 && estado.items[0].cooperativaId !== producto.cooperativaId) {
+        estado.estadoEnvio = 'error';
+        estado.errorEnvio = 'Cada pedido debe incluir productos de una sola cooperativa';
+        return;
+      }
       const existente = estado.items.find((item) => item.productoId === producto.id);
       if (existente) {
         existente.cantidad += 1;
@@ -102,6 +107,7 @@ export const carritoSlice = createSlice({
       } else {
         estado.items.push({
           productoId: producto.id,
+          cooperativaId: producto.cooperativaId,
           nombre: producto.nombre,
           precio: producto.precio,
           cantidad: 1,

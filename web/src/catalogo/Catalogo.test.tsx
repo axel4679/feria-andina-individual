@@ -11,8 +11,8 @@ describe('Catalogo', () => {
 
   it('muestra estado de carga y luego renderiza los productos obtenidos desde Redux', async () => {
     const productosMock = [
-      { id: 10, nombre: 'Papa andina 1kg', precio: 1800, stock: 5 },
-      { id: 11, nombre: 'Charqui artesanal', precio: 5400, stock: 0 },
+      { id: 10, cooperativaId: 2, nombre: 'Papa andina 1kg', precio: 1800, stock: 5 },
+      { id: 11, cooperativaId: 2, nombre: 'Charqui artesanal', precio: 5400, stock: 0 },
     ];
 
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
@@ -38,7 +38,7 @@ describe('Catalogo', () => {
 
     expect(screen.getByRole('heading', { name: 'Charqui artesanal' })).toBeInTheDocument();
     expect(screen.getByText('Sin stock')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith('/productos?cooperativaId=2&pagina=1');
+    expect(fetchMock).toHaveBeenCalledWith('/productos?pagina=1');
   });
 
   it('muestra mensaje de error cuando la API responde con fallo', async () => {

@@ -89,18 +89,11 @@ export async function crearPedido(
   try {
     await cliente.query('BEGIN');
 
-    const resCooperativa = await cliente.query<FilaId>(
-      'SELECT id FROM cooperativas WHERE id = $1',
-      [entrada.cooperativaId]
-    );
-    if (resCooperativa.rows.length === 0) {
-      throw new ErrorNegocioPedido(404, 'Cooperativa no encontrada');
-    }
-
     const cantidadesPorProducto = agruparCantidadesPorProducto(entrada.items);
 
     const productosLeidos = new Map<number, FilaProductoPedido>();
 
+    let cooperativaVendedoraId: number | null = null;
     for (const [productoId, cantidadTotal] of cantidadesPorProducto.entries()) {
       const resProducto = await cliente.query<FilaProductoPedido>(
         'SELECT id, cooperativa_id, stock FROM productos WHERE id = $1',
@@ -111,12 +104,16 @@ export async function crearPedido(
       }
 
       const producto = resProducto.rows[0];
-      if (producto.cooperativa_id !== entrada.cooperativaId) {
+      if (entrada.rol === 'vendedor' && producto.cooperativa_id !== entrada.cooperativaId) {
         throw new ErrorNegocioPedido(
           400,
           'Todos los productos deben pertenecer a la cooperativa del pedido'
         );
       }
+      if (cooperativaVendedoraId !== null && cooperativaVendedoraId !== producto.cooperativa_id) {
+        throw new ErrorNegocioPedido(400, 'Cada pedido debe contener productos de una sola cooperativa');
+      }
+      cooperativaVendedoraId = producto.cooperativa_id;
 
       if (producto.stock < cantidadTotal) {
         throw new ErrorNegocioPedido(409, 'Stock insuficiente para el producto solicitado');
@@ -126,8 +123,8 @@ export async function crearPedido(
     }
 
     const resPedido = await cliente.query<FilaId>(
-      'INSERT INTO pedidos (cooperativa_id, estado) VALUES ($1, $2) RETURNING id',
-      [entrada.cooperativaId, 'pendiente']
+      'INSERT INTO pedidos (cooperativa_id, comprador_id, estado) VALUES ($1, $2, $3) RETURNING id',
+      [cooperativaVendedoraId, entrada.rol === 'comprador' ? entrada.cooperativaId : null, 'pendiente']
     );
     const pedidoId = resPedido.rows[0].id;
 
@@ -198,12 +195,12 @@ async function cargarDetallePedido(
  */
 export async function listarPedidosPorCooperativa(
   cooperativaId: number,
+  rol: 'vendedor' | 'comprador',
   poolDb: PoolTransaccional = pool
 ): Promise<PedidoDetalle[]> {
-  const resPedidos = await poolDb.query<FilaPedidoCabecera>(
-    'SELECT id, cooperativa_id, estado FROM pedidos WHERE cooperativa_id = $1 ORDER BY id DESC',
-    [cooperativaId]
-  );
+  const resPedidos = rol === 'comprador'
+    ? await poolDb.query<FilaPedidoCabecera>('SELECT id, cooperativa_id, estado FROM pedidos WHERE comprador_id = $1 ORDER BY id DESC', [cooperativaId])
+    : await poolDb.query<FilaPedidoCabecera>('SELECT id, cooperativa_id, estado FROM pedidos WHERE cooperativa_id = $1 ORDER BY id DESC', [cooperativaId]);
 
   const detalles: PedidoDetalle[] = [];
   for (const cabecera of resPedidos.rows) {
@@ -221,12 +218,12 @@ export async function listarPedidosPorCooperativa(
 export async function obtenerPedidoPorId(
   id: number,
   cooperativaId: number,
+  rol: 'vendedor' | 'comprador',
   poolDb: PoolTransaccional = pool
 ): Promise<PedidoDetalle | null> {
-  const resPedido = await poolDb.query<FilaPedidoCabecera>(
-    'SELECT id, cooperativa_id, estado FROM pedidos WHERE id = $1 AND cooperativa_id = $2',
-    [id, cooperativaId]
-  );
+  const resPedido = rol === 'comprador'
+    ? await poolDb.query<FilaPedidoCabecera>('SELECT id, cooperativa_id, estado FROM pedidos WHERE id = $1 AND comprador_id = $2', [id, cooperativaId])
+    : await poolDb.query<FilaPedidoCabecera>('SELECT id, cooperativa_id, estado FROM pedidos WHERE id = $1 AND cooperativa_id = $2', [id, cooperativaId]);
   if (resPedido.rows.length === 0) {
     return null;
   }

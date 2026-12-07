@@ -5,12 +5,14 @@ describe('catalogoReducer · aislamiento entre consultas', () => {
   it('limpia productos anteriores y descarta una respuesta atrasada de otra cooperativa', () => {
     const productoCooperativaUno = {
       id: 1,
+      cooperativaId: 1,
       nombre: 'Quinoa',
       precio: 2500,
       stock: 5,
     };
     const productoCooperativaDos = {
       id: 2,
+      cooperativaId: 2,
       nombre: 'Papa andina',
       precio: 1800,
       stock: 8,

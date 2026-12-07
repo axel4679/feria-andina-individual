@@ -16,6 +16,7 @@ export interface ItemPedidoEntrada {
  */
 export interface CrearPedidoEntrada {
   cooperativaId: number;
+  rol: 'vendedor' | 'comprador';
   items: ItemPedidoEntrada[];
 }
 
@@ -37,6 +38,9 @@ export interface LocalsPedidos {
   cooperativaIdPedido?: number;
   pedidoId?: number;
   actualizarEstadoPedido?: ActualizarEstadoPedidoEntrada;
+  cooperativaIdAutenticada?: number;
+  rolAutenticado?: 'vendedor' | 'comprador';
+  rolPedidos?: 'vendedor' | 'comprador';
 }
 
 /**
@@ -89,8 +93,10 @@ export function validarCrearPedido(
   }
 
   const datos = cuerpo as Record<string, unknown>;
-  if (!esEnteroPositivo(datos.cooperativaId)) {
-    res.status(400).json({ error: 'cooperativaId debe ser un entero positivo' });
+  const cooperativaId = res.locals.cooperativaIdAutenticada;
+  const rol = res.locals.rolAutenticado;
+  if (!cooperativaId || (rol !== 'vendedor' && rol !== 'comprador')) {
+    res.status(401).json({ error: 'Sesión ausente o vencida' });
     return;
   }
 
@@ -119,7 +125,8 @@ export function validarCrearPedido(
   }
 
   res.locals.crearPedido = {
-    cooperativaId: datos.cooperativaId,
+    cooperativaId,
+    rol,
     items: itemsValidados,
   } satisfies CrearPedidoEntrada;
 
@@ -127,19 +134,21 @@ export function validarCrearPedido(
 }
 
 /**
- * Valida el parámetro de consulta `cooperativaId` en `GET /pedidos`.
+ * Obtiene la cooperativa autenticada para `GET /pedidos`.
  */
 export function validarListarPedidos(
   req: Request,
   res: Response<unknown, LocalsPedidos>,
   next: NextFunction
 ): void {
-  const cooperativaId = parsearEnteroPositivoCadena(req.query.cooperativaId);
-  if (cooperativaId === null) {
-    res.status(400).json({ error: 'cooperativaId debe ser un entero positivo' });
+  const cooperativaId = res.locals.cooperativaIdAutenticada;
+  const rol = res.locals.rolAutenticado;
+  if (!cooperativaId || (rol !== 'vendedor' && rol !== 'comprador')) {
+    res.status(401).json({ error: 'Sesión ausente o vencida' });
     return;
   }
   res.locals.cooperativaIdPedidos = cooperativaId;
+  res.locals.rolPedidos = rol;
   next();
 }
 
@@ -161,19 +170,21 @@ export function validarIdPedido(
 }
 
 /**
- * Valida la cooperativa solicitante para consultar o modificar un pedido por ID.
+ * Obtiene la cooperativa autenticada para consultar o modificar un pedido por ID.
  */
 export function validarCooperativaIdPedido(
   req: Request,
   res: Response<unknown, LocalsPedidos>,
   next: NextFunction
 ): void {
-  const cooperativaId = parsearEnteroPositivoCadena(req.query.cooperativaId);
-  if (cooperativaId === null) {
-    res.status(400).json({ error: 'cooperativaId debe ser un entero positivo' });
+  const cooperativaId = res.locals.cooperativaIdAutenticada;
+  const rol = res.locals.rolAutenticado;
+  if (!cooperativaId || (rol !== 'vendedor' && rol !== 'comprador')) {
+    res.status(401).json({ error: 'Sesión ausente o vencida' });
     return;
   }
   res.locals.cooperativaIdPedido = cooperativaId;
+  res.locals.rolPedidos = rol;
   next();
 }
 
@@ -203,9 +214,9 @@ export function validarActualizarEstadoPedido(
     return;
   }
 
-  const cooperativaId = res.locals.cooperativaIdPedido;
+  const cooperativaId = res.locals.cooperativaIdAutenticada;
   if (!cooperativaId) {
-    res.status(400).json({ error: 'cooperativaId debe ser un entero positivo' });
+    res.status(401).json({ error: 'Sesión ausente o vencida' });
     return;
   }
 

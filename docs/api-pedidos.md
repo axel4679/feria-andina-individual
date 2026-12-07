@@ -1,50 +1,59 @@
 # API de pedidos de Feria Andina
 
-Propuesta para revisión del equipo.
+## Identidad y sesión
 
-## 1. Modelo de datos
+Cada cuenta tiene una fila propia en `cuentas_cooperativa`, vinculada 1:1 a un ID generado de `cooperativas`; este ID funciona como identidad privada de la cuenta, incluso para compradores, y no permite reclamar otra fila. `POST /registro` recibe `nombreCuenta`, `rol` (`vendedor` o `comprador`) y `contrasena`; vendedor nombra su cooperativa y comprador registra su nombre. El rol nunca puede ser `admin` ni se modifica después del alta. El ID generado se usa para iniciar sesión. La API almacena únicamente un hash `scrypt` con salt. El JWT de ocho horas va en cookie `feria_sesion` (`HttpOnly`, `SameSite=Lax`, `Secure` en producción); el navegador no lo guarda en `localStorage`.
 
-| Entidad | Campos principales | Relación |
+| Método y ruta | Uso | Respuestas |
 |---|---|---|
-| Cooperativa | `id`, `nombre` | Tiene muchos productos y puede recibir muchos pedidos. |
-| Producto | `id`, `cooperativaId`, `nombre`, `precio`, `stock` | Pertenece a una cooperativa. |
-| Pedido | `id`, `cooperativaId`, `estado` | Pertenece a una cooperativa y tiene uno o más ítems. |
-| ItemPedido | `id`, `pedidoId`, `productoId`, `cantidad` | Vincula el pedido con un producto y guarda la cantidad solicitada. |
+| `POST /sesion` | `cooperativaId` entero positivo y `contrasena` (1–200 caracteres). | `200` `{ cooperativaId, rol }`; `400` campos inválidos; `401` credenciales inválidas. |
+| `POST /registro` | `nombreCuenta` (2–100), `rol` (`vendedor` o `comprador`) y `contrasena` (12–200). Ignora IDs de propietario adicionales. | `201` `{ cooperativaId, rol }` y sesión en cookie; `400` campos inválidos/rol no permitido; `500` fallo genérico. |
+| `GET /sesion` | Comprueba la cookie y devuelve la identidad autenticada. | `200` `{ cooperativaId, rol }`; `401` sesión ausente o vencida. |
+| `DELETE /sesion` | Borra la cookie del navegador. | `204`. |
 
-Cada pedido corresponde a una sola cooperativa. Todos sus productos deben pertenecer a esa cooperativa.
+Todas las rutas `/productos` y `/pedidos` requieren sesión. Los vendedores solo ven productos propios y pueden crear/editar sus productos; compradores ven el catálogo de todas las cooperativas y pueden filtrarlo con `cooperativaId`. La API deriva rol e identidad del JWT e ignora IDs de propietario del cuerpo/query; un filtro solo acota el catálogo comprador y nunca amplía el catálogo de una cuenta vendedora. En `POST /pedidos`, el vendedor destino se infiere desde los productos; un pedido debe contener productos de una sola cooperativa. `pedidos.cooperativa_id` guarda el vendedor destino y `pedidos.comprador_id` guarda la cuenta compradora autenticada cuando compra un comprador. Para conservar el flujo anterior, una cuenta vendedora también puede generar un pedido limitado a su propio catálogo; esos pedidos tienen `comprador_id = NULL`. Los compradores solo ven su historial; los vendedores solo reciben pedidos dirigidos a su cooperativa y pueden marcarlos preparados.
 
-## 2. Contrato de endpoints
+## Endpoints privados
 
 | Método y ruta | Datos de entrada | Respuesta exitosa | Errores |
 |---|---|---|---|
-| `POST /pedidos` | Cuerpo con `cooperativaId` e `items`. Cada ítem lleva `productoId` y `cantidad`. | `201` con el `id` del pedido creado. | `400` por datos inválidos, pedido vacío o producto de otra cooperativa. `404` si la cooperativa o un producto no existe. `409` si falta stock. |
-| `GET /pedidos/:id` | `id` en la ruta y `cooperativaId` en query. | `200` con el pedido, su estado y sus ítems. | `400` si el ID o la cooperativa es inválida. `404` si no existe un pedido de esa cooperativa con ese ID. |
-| `PATCH /pedidos/:id/estado` | `id` en la ruta, `cooperativaId` en query y `estado` en el cuerpo. | `200` con el pedido actualizado. | `400` si el ID, la cooperativa o el estado es inválido. `404` si no existe un pedido de esa cooperativa con ese ID. |
+| `GET /productos` | `pagina` opcional; `cooperativaId` opcional como filtro comprador. | `200` vendedores: productos propios; compradores: catálogo completo o filtrado, paginado, con `cooperativaId` vendedor en cada producto. | `400` página o filtro inválido; `401` sesión ausente/vencida. |
+| `POST /productos` | `nombre`, `precio` entero positivo y `stock` entero no negativo. | `201` producto creado. | `400` datos inválidos; `401` sin sesión; `403` rol insuficiente. |
+| `PUT /productos/:id` | Mismos campos; no acepta propietario del cliente. | `200` producto actualizado. | `400` datos o ID inválidos; `401` sin sesión; `403` rol insuficiente; `404` ajeno o inexistente. |
+| `GET /pedidos` | Sin parámetros requeridos. | `200` compradores: historial propio; vendedores: pedidos recibidos por su cooperativa. | `401` sesión ausente/vencida. |
+| `GET /pedidos/:id` | ID positivo en la ruta. | `200` detalle si es compra propia o pedido dirigido a la cooperativa autenticada. | `400` ID inválido; `401` sesión ausente/vencida; `404` ajeno o inexistente. |
+| `POST /pedidos` | `items` no vacío; cada elemento tiene `productoId` y `cantidad` positivos; todos deben pertenecer al mismo vendedor. | `201` `{ id }`; comprador queda asociado desde la sesión. | `400` datos inválidos o mezcla de vendedores; `401` sin sesión; `404` producto inexistente; `409` stock insuficiente. |
+| `PATCH /pedidos/:id/estado` | Solo vendedor; estado `preparado`. | `200` detalle actualizado. | `400` ID/estado inválido; `401` sin sesión; `403` rol comprador; `404` pedido ajeno o inexistente. |
 
-## 3. Estructura en Express
+## Aprovisionamiento de cuentas
 
-| Archivo propuesto | Responsabilidad |
-|---|---|
-| `api/src/rutas/pedidos.routes.ts` | Registra las tres rutas y conecta sus validaciones y controladores. |
-| `api/src/validaciones/pedidos.validaciones.ts` | Valida los parámetros y el cuerpo de las solicitudes. |
-| `api/src/controladores/pedidos.controller.ts` | Llama al servicio y devuelve la respuesta HTTP definida en el contrato. |
-| `api/src/servicios/pedidos.service.ts` | Aplica las reglas de negocio y realiza las operaciones sobre los pedidos. |
+La tabla requerida en PostgreSQL es:
 
-## 4. Validaciones y errores
+```sql
+CREATE TABLE cuentas_cooperativa (
+  cooperativa_id INTEGER PRIMARY KEY REFERENCES cooperativas(id),
+  hash_contrasena TEXT NOT NULL,
+  rol TEXT NOT NULL DEFAULT 'vendedor' CHECK (rol IN ('vendedor', 'comprador'))
+);
+```
 
-| Endpoint | Qué se comprueba | Dónde | Código si falla |
-|---|---|---|---|
-| `POST /pedidos` | El cuerpo es válido, los IDs son enteros positivos, `items` tiene al menos un elemento y cada cantidad es un entero positivo. | Validaciones | `400` |
-| `POST /pedidos` | La cooperativa y los productos existen. | Servicio | `404` |
-| `POST /pedidos` | Todos los productos pertenecen a la cooperativa del pedido. | Servicio | `400` |
-| `POST /pedidos` | Hay stock para la cantidad total solicitada de cada producto, incluso si aparece en varios ítems. | Servicio | `409` |
-| `GET /pedidos/:id` | El ID y `cooperativaId` representan enteros positivos. | Validaciones | `400` |
-| `GET /pedidos/:id` | El pedido pertenece a la cooperativa solicitada. | Servicio (`WHERE id = $1 AND cooperativa_id = $2`) | `404` |
-| `PATCH /pedidos/:id/estado` | El ID y `cooperativaId` representan enteros positivos y el cuerpo incluye un estado aceptado. | Validaciones | `400` |
-| `PATCH /pedidos/:id/estado` | El pedido pertenece a la cooperativa solicitada al actualizarlo. | Servicio (`WHERE id = $2 AND cooperativa_id = $3`) | `404` |
+Para una base anterior, aplicar una vez esta migración antes de desplegar:
 
-Los errores se devuelven como JSON con un campo `error`. Por ejemplo, un `409` puede devolver `{"error":"Stock insuficiente para el producto solicitado"}`.
+```sql
+ALTER TABLE cuentas_cooperativa
+  ADD COLUMN IF NOT EXISTS rol TEXT NOT NULL DEFAULT 'vendedor';
+ALTER TABLE cuentas_cooperativa
+  DROP CONSTRAINT IF EXISTS cuentas_cooperativa_rol_check;
+ALTER TABLE cuentas_cooperativa
+  ADD CONSTRAINT cuentas_cooperativa_rol_check CHECK (rol IN ('vendedor', 'comprador'));
+ALTER TABLE pedidos
+  ADD COLUMN IF NOT EXISTS comprador_id INTEGER REFERENCES cooperativas(id);
+```
 
-> **Límite de autorización del MVP:** `cooperativaId` es un parámetro enviado por el cliente. La API comprueba que coincida con la cooperativa del pedido, pero el proyecto todavía no autentica usuarios ni vincula una sesión con una cooperativa. Esto evita lecturas o modificaciones accidentales con un ID de pedido de otra cooperativa, pero no protege frente a un cliente que suplante otro `cooperativaId`.
+Los pedidos previos conservan `comprador_id = NULL` y siguen visibles para el vendedor destino; no aparecen en historiales de compradores.
 
-**Regla de estado propuesta para revisar.** El pedido se crea en `pendiente`. El `PATCH` permite marcarlo como `preparado`. Si se repite esa solicitud, devuelve `200` y el pedido sigue preparado. Enviar `pendiente` como destino devuelve `400`.
+El equipo puede aprovisionar cuentas existentes con `npm run generar-hash-cuenta` desde `api/` (esa herramienta crea vendedores). Para registro abierto, la API crea una identidad nueva y una cuenta con el rol elegido. La contraseña debe tener al menos 12 caracteres.
+
+En despliegues, configurar `AUTH_JWT_SECRET` con al menos 32 bytes aleatorios y estable entre reinicios. Si no se configura, el proceso usa una clave aleatoria solo en el entorno local; las sesiones se invalidan al reiniciar.
+
+Los errores inesperados devuelven `{ "error": "Error interno del servidor" }`; el detalle queda en los logs del servidor.

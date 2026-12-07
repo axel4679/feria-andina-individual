@@ -6,13 +6,18 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 ### Added
+- Registro abierto de cuentas vendedoras y compradoras con contraseña `scrypt`, JWT HttpOnly y una identidad nueva por alta.
+- Compradores consultan el catálogo completo, realizan pedidos a una sola cooperativa por compra y consultan su historial; vendedores reciben y preparan pedidos destinados a su cooperativa.
+- Filtro de catálogo para que compradores vean todas las cooperativas o elijan Quebrada, Puna o Valles; la consulta mantiene paginación del lado de la API.
+- `POST /productos` y `PUT /productos/:id` para que un vendedor gestione productos de su propia cooperativa.
 - `docs/cheatsheet.md` con prompts, comandos existentes, reglas del repo, errores típicos y ejemplos de uso de las skills ligados a evidencia del proyecto.
 
 ### Changed
-- `GET /pedidos/{id}` y `PATCH /pedidos/{id}/estado` requieren `cooperativaId` y limitan la consulta o actualización al pedido que pertenezca a esa cooperativa; el frontend envía ese alcance, limpia resultados anteriores y descarta respuestas atrasadas al cambiar de cooperativa.
-- Actualizados `README.md`, `docs/api-pedidos.md` y `docs/openapi.yaml` para reflejar el alcance por cooperativa y el límite de autorización mientras no haya autenticación.
+- Las rutas privadas derivan identidad y rol del JWT; altas ignoran IDs de cuenta enviados por el cliente, las compras guardan comprador y vendedor por separado, y las ediciones de productos filtran por producto y cooperativa autenticada.
+- Actualizados contratos OpenAPI y documentación de API para registro, roles, catálogo, compra e historial.
+- Actualizados README y contratos para describir registro abierto, cuenta compradora, rutas de productos y pedidos, y aislamiento derivado de sesión.
 - README ahora distingue datos demo de PostgreSQL externo, explica que los scripts no cargan `.env`, documenta los comandos actuales y enlaza los documentos de entrega. No se afirma una verificación nueva en clon limpio.
-- OpenAPI documenta la limitación de autenticación del `cooperativaId` enviado por el cliente y las respuestas 500 de consulta/actualización de pedidos.
+- El contrato OpenAPI incluye `POST /registro`, `POST /productos` y `PUT /productos/{id}` además de sesión, catálogo y pedidos.
 
 ## [0.4.0] - 2026-12-04
 ### Added
