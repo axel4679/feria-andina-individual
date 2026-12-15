@@ -9,12 +9,15 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Registro abierto de cuentas vendedoras y compradoras con contraseña `scrypt`, JWT HttpOnly y una identidad nueva por alta.
 - Compradores consultan el catálogo completo, realizan pedidos a una sola cooperativa por compra y consultan su historial; vendedores reciben y preparan pedidos destinados a su cooperativa.
 - Filtro de catálogo para que compradores vean todas las cooperativas o elijan Quebrada, Puna o Valles; la consulta mantiene paginación del lado de la API.
+- Filtro comprador por técnica de elaboración (`Artesanal`, `Tejido en telar` o `Cultivo orgánico`), combinable con cooperativa y aplicado antes de paginar en SQL; vendedores pueden clasificar sus productos al crearlos o editarlos.
 - `POST /productos` y `PUT /productos/:id` para que un vendedor gestione productos de su propia cooperativa.
 - `docs/cheatsheet.md` con prompts, comandos existentes, reglas del repo, errores típicos y ejemplos de uso de las skills ligados a evidencia del proyecto.
 
 ### Changed
 - Las rutas privadas derivan identidad y rol del JWT; altas ignoran IDs de cuenta enviados por el cliente, las compras guardan comprador y vendedor por separado, y las ediciones de productos filtran por producto y cooperativa autenticada.
 - Actualizados contratos OpenAPI y documentación de API para registro, roles, catálogo, compra e historial.
+- Añadida la columna `productos.tecnica` y un backfill de demostración para productos existentes sin clasificación.
+- La API completa al iniciar las técnicas de productos existentes sin clasificación con una regla explícita de demostración, conservando las técnicas ya informadas.
 - Actualizados README y contratos para describir registro abierto, cuenta compradora, rutas de productos y pedidos, y aislamiento derivado de sesión.
 - README ahora distingue datos demo de PostgreSQL externo, explica que los scripts no cargan `.env`, documenta los comandos actuales y enlaza los documentos de entrega. No se afirma una verificación nueva en clon limpio.
 - El contrato OpenAPI incluye `POST /registro`, `POST /productos` y `PUT /productos/{id}` además de sesión, catálogo y pedidos.

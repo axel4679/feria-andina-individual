@@ -74,7 +74,7 @@ paths:
   /productos:
     get:
       summary: Listar el catálogo según el rol
-      description: Devuelve productos propios a vendedores y el catálogo completo o filtrado por cooperativa a compradores, ordenados por ID y paginados de a 20.
+      description: Devuelve productos propios a vendedores y el catálogo completo o filtrado por cooperativa y/o técnica a compradores; aplica filtros en SQL antes de ordenar y paginar de a 20.
       parameters:
         - name: cooperativaId
           in: query
@@ -94,6 +94,13 @@ paths:
             minimum: 1
             maximum: 107374183
             example: 1
+        - name: tecnica
+          in: query
+          required: false
+          description: Filtro comprador por tipo de elaboración; se combina con cooperativaId. Se ignora para vendedores, cuyo catálogo sigue limitado a su sesión.
+          schema:
+            type: string
+            enum: [Artesanal, Tejido en telar, Cultivo orgánico]
       responses:
         '200':
           description: Listado paginado propio (vendedor) o completo (comprador).
@@ -356,11 +363,12 @@ components:
         contrasena: { type: string, minLength: 12, maxLength: 200 }
     EntradaProducto:
       type: object
-      required: [nombre, precio, stock]
+      required: [nombre, precio, stock, tecnica]
       properties:
         nombre: { type: string, minLength: 2, maxLength: 100 }
         precio: { type: integer, minimum: 1, maximum: 2147483647 }
         stock: { type: integer, minimum: 0, maximum: 2147483647 }
+        tecnica: { type: string, enum: [Artesanal, Tejido en telar, Cultivo orgánico] }
     ProductoResumen:
       type: object
       required:
@@ -369,6 +377,7 @@ components:
         - nombre
         - precio
         - stock
+        - tecnica
       properties:
         id:
           type: integer
@@ -385,6 +394,11 @@ components:
         stock:
           type: integer
           example: 12
+        tecnica:
+          type: string
+          nullable: true
+          enum: [Artesanal, Tejido en telar, Cultivo orgánico]
+          description: Puede ser null en productos previos a la migración/edición.
 
     ItemPedidoEntrada:
       type: object

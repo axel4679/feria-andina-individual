@@ -48,6 +48,15 @@ ALTER TABLE cuentas_cooperativa
   ADD CONSTRAINT cuentas_cooperativa_rol_check CHECK (rol IN ('vendedor', 'comprador'));
 ALTER TABLE pedidos
   ADD COLUMN IF NOT EXISTS comprador_id INTEGER REFERENCES cooperativas(id);
+ALTER TABLE productos
+  ADD COLUMN IF NOT EXISTS tecnica TEXT;
+UPDATE productos
+SET tecnica = CASE
+  WHEN LOWER(nombre) LIKE '%tejid%' OR LOWER(nombre) LIKE '%telar%' THEN 'Tejido en telar'
+  WHEN LOWER(nombre) LIKE '%orgánic%' OR LOWER(nombre) LIKE '%organic%' THEN 'Cultivo orgánico'
+  ELSE 'Artesanal'
+END
+WHERE tecnica IS NULL;
 ```
 
 Los pedidos previos conservan `comprador_id = NULL` y siguen visibles para el vendedor destino; no aparecen en historiales de compradores.
