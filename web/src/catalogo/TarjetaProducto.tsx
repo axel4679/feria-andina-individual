@@ -37,6 +37,7 @@ export function TarjetaProducto({ producto, alAgregar, alEditar }: PropsTarjetaP
     <article className={estilos.tarjeta}>
       <h3 className={estilos.nombre}>{producto.nombre}</h3>
       <p>Cooperativa #{producto.cooperativaId}</p>
+      <p>Técnica: {producto.tecnica ?? 'Sin especificar'}</p>
       <p className={estilos.precio}>{formatearPrecioPesos(producto.precio)}</p>
       {sinStock ? (
         <p className={estilos.sinStock}>Sin stock</p>

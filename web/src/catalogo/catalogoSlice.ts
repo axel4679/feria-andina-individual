@@ -11,7 +11,7 @@ export interface EstadoCatalogo {
   productos: ProductoCatalogo[];
   estado: EstadoCargaCatalogo;
   error: string | null;
-  consultaSolicitada: { cooperativaId: number; pagina: number; filtroCooperativaId?: number } | null;
+  consultaSolicitada: { cooperativaId: number; pagina: number; filtroCooperativaId?: number; filtroTecnica?: string } | null;
 }
 
 const estadoInicial: EstadoCatalogo = {
@@ -55,9 +55,11 @@ async function solicitarProductos({
   cooperativaId,
   pagina = 1,
   filtroCooperativaId,
+  filtroTecnica,
 }: ParametrosCatalogo): Promise<{ ok: true; datos: ProductoCatalogo[] } | { ok: false; error: string }> {
   const query = new URLSearchParams({ pagina: String(pagina) });
   if (filtroCooperativaId !== undefined) query.set('cooperativaId', String(filtroCooperativaId));
+  if (filtroTecnica !== undefined) query.set('tecnica', filtroTecnica);
 
   const respuesta = await fetch(`/productos?${query.toString()}`);
   const cuerpo = await leerJsonSeguro(respuesta);
@@ -112,13 +114,15 @@ export const catalogoSlice = createSlice({
           cooperativaId: accion.meta.arg.cooperativaId,
           pagina: accion.meta.arg.pagina ?? 1,
           filtroCooperativaId: accion.meta.arg.filtroCooperativaId,
+          filtroTecnica: accion.meta.arg.filtroTecnica,
         };
       })
       .addCase(obtenerProductos.fulfilled, (estado, accion) => {
         if (
           estado.consultaSolicitada?.cooperativaId !== accion.meta.arg.cooperativaId ||
           estado.consultaSolicitada.pagina !== (accion.meta.arg.pagina ?? 1) ||
-          estado.consultaSolicitada.filtroCooperativaId !== accion.meta.arg.filtroCooperativaId
+          estado.consultaSolicitada.filtroCooperativaId !== accion.meta.arg.filtroCooperativaId ||
+          estado.consultaSolicitada.filtroTecnica !== accion.meta.arg.filtroTecnica
         ) {
           return;
         }
@@ -130,7 +134,8 @@ export const catalogoSlice = createSlice({
         if (
           estado.consultaSolicitada?.cooperativaId !== accion.meta.arg.cooperativaId ||
           estado.consultaSolicitada.pagina !== (accion.meta.arg.pagina ?? 1) ||
-          estado.consultaSolicitada.filtroCooperativaId !== accion.meta.arg.filtroCooperativaId
+          estado.consultaSolicitada.filtroCooperativaId !== accion.meta.arg.filtroCooperativaId ||
+          estado.consultaSolicitada.filtroTecnica !== accion.meta.arg.filtroTecnica
         ) {
           return;
         }

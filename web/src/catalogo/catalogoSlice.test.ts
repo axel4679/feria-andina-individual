@@ -50,4 +50,15 @@ describe('catalogoReducer · aislamiento entre consultas', () => {
     );
     expect(estadoTrasRespuestaActual.productos).toEqual([productoCooperativaDos]);
   });
+
+  it('descarta una respuesta atrasada cuando cambia la técnica seleccionada', () => {
+    const productoArtesanal = { id: 1, cooperativaId: 1, nombre: 'Miel', precio: 10, stock: 1, tecnica: 'Artesanal' as const };
+    const productoTelar = { id: 2, cooperativaId: 1, nombre: 'Tejido', precio: 20, stock: 1, tecnica: 'Tejido en telar' as const };
+    const filtros = { cooperativaId: 1, pagina: 1 };
+    const cargando = catalogoReducer(undefined, obtenerProductos.pending('telar', { ...filtros, filtroTecnica: 'Tejido en telar' }));
+    const atrasada = catalogoReducer(cargando, obtenerProductos.fulfilled([productoArtesanal], 'artesanal', { ...filtros, filtroTecnica: 'Artesanal' }));
+    expect(atrasada.productos).toEqual([]);
+    const actual = catalogoReducer(atrasada, obtenerProductos.fulfilled([productoTelar], 'telar', { ...filtros, filtroTecnica: 'Tejido en telar' }));
+    expect(actual.productos).toEqual([productoTelar]);
+  });
 });

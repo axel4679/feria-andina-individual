@@ -1,5 +1,5 @@
 import { crearApp } from './app.js';
-import { pool } from './db.js';
+import { completarTecnicasProductos, pool } from './db.js';
 import { crearPoolDemo } from './demoDb.js';
 
 const PUERTO_POR_DEFECTO = 3000;
@@ -10,7 +10,18 @@ const usaBaseExterna = Boolean(process.env.PGDATABASE || process.env.PGHOST);
 const poolActivo = usaBaseExterna ? pool : crearPoolDemo();
 const app = crearApp(poolActivo);
 
-app.listen(puerto, () => {
+async function iniciarServidor(): Promise<void> {
+  if (usaBaseExterna) {
+    await completarTecnicasProductos(pool);
+  }
+
   const modo = usaBaseExterna ? 'PostgreSQL externo' : 'pg-mem (datos de demo precargados)';
-  console.log(`API de Feria Andina escuchando en http://localhost:${puerto} [${modo}]`);
+  app.listen(puerto, () => {
+    console.log(`API de Feria Andina escuchando en http://localhost:${puerto} [${modo}]`);
+  });
+}
+
+void iniciarServidor().catch((error: unknown) => {
+  console.error('No se pudo preparar el catálogo antes de iniciar la API:', error);
+  process.exitCode = 1;
 });

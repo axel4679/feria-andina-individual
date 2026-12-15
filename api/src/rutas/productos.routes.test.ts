@@ -37,7 +37,7 @@ describe('GET /productos', () => {
     expect(mockQuery).toHaveBeenCalledTimes(1);
 
     const [sql, parametros] = mockQuery.mock.calls[0] as [string, unknown[]];
-    expect(sql).toContain('SELECT id, cooperativa_id AS "cooperativaId", nombre, precio, stock');
+    expect(sql).toContain('SELECT id, cooperativa_id AS "cooperativaId", nombre, precio, stock, tecnica');
     expect(sql).not.toContain('*');
     expect(sql).toContain('$1');
     expect(sql).toContain('$2');
@@ -57,7 +57,7 @@ describe('GET /productos', () => {
 
   it('ignora el cooperativaId del cliente y usa la cooperativa de la sesión', async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });
-    const respuesta = await agente.get('/productos?cooperativaId=99');
+    const respuesta = await agente.get('/productos?cooperativaId=99&tecnica=Artesanal');
     expect(respuesta.status).toBe(200);
     const [, parametros] = mockQuery.mock.calls[0] as [string, unknown[]];
     expect(parametros).toEqual([3, 20, 0]);

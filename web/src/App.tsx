@@ -10,7 +10,7 @@ import {
 import { Catalogo } from './catalogo/Catalogo';
 import { obtenerProductos } from './catalogo/catalogoSlice';
 import { formatearPrecioPesos } from './catalogo/TarjetaProducto';
-import type { ProductoCatalogo } from './catalogo/tipos';
+import { TECNICAS_CATALOGO, type ProductoCatalogo, type TecnicaCatalogo } from './catalogo/tipos';
 import { ListaPedidos } from './pedidos/ListaPedidos';
 import { obtenerPedidosCooperativa } from './pedidos/pedidosSlice';
 import { useAppDispatch, useAppSelector } from './store/hooks';
@@ -48,9 +48,11 @@ export function App() {
   const [enviandoSesion, setEnviandoSesion] = useState(false);
   const [pagina, setPagina] = useState<number>(1);
   const [filtroCatalogoId, setFiltroCatalogoId] = useState<number | null>(null);
+  const [filtroTecnica, setFiltroTecnica] = useState<TecnicaCatalogo | null>(null);
   const [nombreProducto, setNombreProducto] = useState('');
   const [precioProducto, setPrecioProducto] = useState('');
   const [stockProducto, setStockProducto] = useState('0');
+  const [tecnicaProducto, setTecnicaProducto] = useState<TecnicaCatalogo | ''>('');
   const [productoEditandoId, setProductoEditandoId] = useState<number | null>(null);
   const [errorProducto, setErrorProducto] = useState<string | null>(null);
   const [guardandoProducto, setGuardandoProducto] = useState(false);
@@ -114,6 +116,7 @@ export function App() {
       setNombreCuenta('');
       setIdentificador(String(cuerpo.cooperativaId));
       setFiltroCatalogoId(null);
+      setFiltroTecnica(null);
       dispatch(limpiarCarrito());
     } catch {
       setErrorSesion('No se pudo conectar con el servidor');
@@ -127,6 +130,7 @@ export function App() {
     setCooperativaId(null);
     setRolCuenta(null);
     setFiltroCatalogoId(null);
+    setFiltroTecnica(null);
     dispatch(limpiarCarrito());
   }
 
@@ -139,6 +143,7 @@ export function App() {
     setNombreProducto(producto.nombre);
     setPrecioProducto(String(producto.precio));
     setStockProducto(String(producto.stock));
+    setTecnicaProducto(producto.tecnica ?? '');
     setErrorProducto(null);
   }
 
@@ -152,7 +157,7 @@ export function App() {
       const respuesta = await fetch(editando ? `/productos/${productoEditandoId}` : '/productos', {
         method: editando ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre: nombreProducto, precio: Number(precioProducto), stock: Number(stockProducto) }),
+        body: JSON.stringify({ nombre: nombreProducto, precio: Number(precioProducto), stock: Number(stockProducto), tecnica: tecnicaProducto }),
       });
       if (!respuesta.ok) {
         setErrorProducto('No se pudo guardar el producto. Revisá los datos e intentá nuevamente.');
@@ -161,8 +166,9 @@ export function App() {
       setNombreProducto('');
       setPrecioProducto('');
       setStockProducto('0');
+      setTecnicaProducto('');
       setProductoEditandoId(null);
-      void dispatch(obtenerProductos({ cooperativaId, pagina, filtroCooperativaId: filtroCatalogoId ?? undefined }));
+      void dispatch(obtenerProductos({ cooperativaId, pagina, filtroCooperativaId: filtroCatalogoId ?? undefined, filtroTecnica: filtroTecnica ?? undefined }));
     } catch {
       setErrorProducto('No se pudo conectar con el servidor');
     } finally {
@@ -174,7 +180,7 @@ export function App() {
     if (cooperativaId === null) return;
     const accion = await dispatch(confirmarPedido({ cooperativaId }));
     if (confirmarPedido.fulfilled.match(accion)) {
-      void dispatch(obtenerProductos({ cooperativaId, pagina, filtroCooperativaId: filtroCatalogoId ?? undefined }));
+      void dispatch(obtenerProductos({ cooperativaId, pagina, filtroCooperativaId: filtroCatalogoId ?? undefined, filtroTecnica: filtroTecnica ?? undefined }));
       void dispatch(obtenerPedidosCooperativa(cooperativaId));
     }
   }
@@ -237,9 +243,14 @@ export function App() {
           <input id="precio-producto" className={estilos.selector} type="number" min={1} step={1} required value={precioProducto} onChange={(evento) => setPrecioProducto(evento.target.value)} />
           <label className={estilos.etiqueta} htmlFor="stock-producto">Stock</label>
           <input id="stock-producto" className={estilos.selector} type="number" min={0} step={1} required value={stockProducto} onChange={(evento) => setStockProducto(evento.target.value)} />
+          <label className={estilos.etiqueta} htmlFor="tecnica-producto">Técnica de elaboración</label>
+          <select id="tecnica-producto" className={estilos.selector} required value={tecnicaProducto} onChange={(evento) => setTecnicaProducto(evento.target.value as TecnicaCatalogo)}>
+            <option value="" disabled>Elegí una técnica</option>
+            {TECNICAS_CATALOGO.map((tecnica) => <option key={tecnica} value={tecnica}>{tecnica}</option>)}
+          </select>
           <div className={estilos.controles}>
             <button className={estilos.botonConfirmar} type="submit" disabled={guardandoProducto}>{guardandoProducto ? 'Guardando...' : productoEditandoId === null ? 'Agregar producto' : 'Guardar cambios'}</button>
-            {productoEditandoId !== null && <button type="button" className={estilos.botonSecundario} onClick={() => { setProductoEditandoId(null); setNombreProducto(''); setPrecioProducto(''); setStockProducto('0'); }}>Cancelar edición</button>}
+            {productoEditandoId !== null && <button type="button" className={estilos.botonSecundario} onClick={() => { setProductoEditandoId(null); setNombreProducto(''); setPrecioProducto(''); setStockProducto('0'); setTecnicaProducto(''); }}>Cancelar edición</button>}
           </div>
           {errorProducto && <p role="alert" className={estilos.mensajeError}>{errorProducto}</p>}
         </form>
@@ -271,6 +282,24 @@ export function App() {
                 </select>
               </label>
             )}
+            {rolCuenta === 'comprador' && (
+              <label className={estilos.etiqueta} htmlFor="filtro-tecnica">
+                Filtrar por técnica
+                <select
+                  id="filtro-tecnica"
+                  className={estilos.selector}
+                  value={filtroTecnica ?? ''}
+                  onChange={(evento) => {
+                    const valor = evento.target.value;
+                    setFiltroTecnica(valor === '' ? null : valor as TecnicaCatalogo);
+                    setPagina(1);
+                  }}
+                >
+                  <option value="">Todas</option>
+                  {TECNICAS_CATALOGO.map((tecnica) => <option key={tecnica} value={tecnica}>{tecnica}</option>)}
+                </select>
+              </label>
+            )}
             <div className={estilos.paginacion}>
               <button
                 type="button"
@@ -295,6 +324,7 @@ export function App() {
             cooperativaId={cooperativaId}
             pagina={pagina}
             filtroCooperativaId={rolCuenta === 'comprador' ? filtroCatalogoId ?? undefined : undefined}
+            filtroTecnica={rolCuenta === 'comprador' ? filtroTecnica ?? undefined : undefined}
             alAgregarProducto={manejarAgregarProducto}
             alEditarProducto={rolCuenta === 'vendedor' ? manejarSeleccionarEdicion : undefined}
           />

@@ -8,12 +8,17 @@ export interface ConsultaProductosValidada {
   rol: 'vendedor' | 'comprador';
   pagina: number;
   cooperativaFiltroId?: number;
+  tecnicaFiltro?: TecnicaProducto;
 }
+
+export const TECNICAS_PRODUCTO = ['Artesanal', 'Tejido en telar', 'Cultivo orgánico'] as const;
+export type TecnicaProducto = (typeof TECNICAS_PRODUCTO)[number];
 
 export interface EntradaProductoValidada {
   nombre: string;
   precio: number;
   stock: number;
+  tecnica: TecnicaProducto;
 }
 
 /**
@@ -107,11 +112,22 @@ export function validarConsultaProductos(
     cooperativaFiltroId = cooperativaFiltroParseada;
   }
 
+  let tecnicaFiltro: TecnicaProducto | undefined;
+  const tecnicaCruda = req.query.tecnica;
+  if (tecnicaCruda !== undefined) {
+    if (typeof tecnicaCruda !== 'string' || !TECNICAS_PRODUCTO.some((tecnica) => tecnica === tecnicaCruda)) {
+      res.status(400).json({ error: 'tecnica debe ser una técnica válida' });
+      return;
+    }
+    tecnicaFiltro = tecnicaCruda as TecnicaProducto;
+  }
+
   res.locals.consultaProductos = {
     cooperativaId,
     rol,
     pagina,
     cooperativaFiltroId,
+    tecnicaFiltro,
   } satisfies ConsultaProductosValidada;
 
   next();
@@ -141,10 +157,15 @@ export function validarEntradaProducto(
     res.status(400).json({ error: 'El stock debe ser un entero no negativo válido' });
     return;
   }
+  if (typeof datos.tecnica !== 'string' || !TECNICAS_PRODUCTO.some((tecnica) => tecnica === datos.tecnica)) {
+    res.status(400).json({ error: 'La técnica del producto no es válida' });
+    return;
+  }
   res.locals.entradaProducto = {
     nombre,
     precio: datos.precio as number,
     stock: datos.stock as number,
+    tecnica: datos.tecnica as TecnicaProducto,
   };
   next();
 }

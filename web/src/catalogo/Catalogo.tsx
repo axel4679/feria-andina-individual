@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { obtenerProductos } from './catalogoSlice';
 import { TarjetaProducto } from './TarjetaProducto';
-import type { ProductoCatalogo } from './tipos';
+import type { ProductoCatalogo, TecnicaCatalogo } from './tipos';
 import estilos from './Catalogo.module.css';
 
 /**
@@ -12,6 +12,7 @@ export interface PropsCatalogo {
   cooperativaId: number;
   pagina?: number;
   filtroCooperativaId?: number;
+  filtroTecnica?: TecnicaCatalogo;
   alAgregarProducto?: (producto: ProductoCatalogo) => void;
   alEditarProducto?: (producto: ProductoCatalogo) => void;
 }
@@ -23,7 +24,7 @@ export interface PropsCatalogo {
  *
  * @param props - Identificador de la cooperativa, página opcional y callback opcional de carrito.
  */
-export function Catalogo({ cooperativaId, pagina = 1, filtroCooperativaId, alAgregarProducto, alEditarProducto }: PropsCatalogo) {
+export function Catalogo({ cooperativaId, pagina = 1, filtroCooperativaId, filtroTecnica, alAgregarProducto, alEditarProducto }: PropsCatalogo) {
   const dispatch = useAppDispatch();
   const { productos, estado, error, consultaSolicitada } = useAppSelector(
     (raiz) => raiz.catalogo
@@ -31,13 +32,14 @@ export function Catalogo({ cooperativaId, pagina = 1, filtroCooperativaId, alAgr
   const consultaCoincide =
     consultaSolicitada?.cooperativaId === cooperativaId &&
     consultaSolicitada.pagina === pagina &&
-    consultaSolicitada.filtroCooperativaId === filtroCooperativaId;
+    consultaSolicitada.filtroCooperativaId === filtroCooperativaId &&
+    consultaSolicitada.filtroTecnica === filtroTecnica;
   const estadoVisible = consultaCoincide ? estado : 'cargando';
   const productosVisibles = consultaCoincide ? productos : [];
 
   useEffect(() => {
-    void dispatch(obtenerProductos({ cooperativaId, pagina, filtroCooperativaId }));
-  }, [dispatch, cooperativaId, pagina, filtroCooperativaId]);
+    void dispatch(obtenerProductos({ cooperativaId, pagina, filtroCooperativaId, filtroTecnica }));
+  }, [dispatch, cooperativaId, pagina, filtroCooperativaId, filtroTecnica]);
 
   return (
     <section className={estilos.contenedor} aria-label="Catálogo de productos">

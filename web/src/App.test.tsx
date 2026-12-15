@@ -177,11 +177,11 @@ describe('App · Flujo completo MVP Feria Andina', () => {
       if (url === '/registro') return responderJson({ cooperativaId: 8, rol: 'vendedor' }, 201);
       if (url.startsWith('/productos') && !init?.method) return responderJson(productos);
       if (url === '/productos' && init?.method === 'POST') {
-        productos = [{ id: 21, cooperativaId: 8, nombre: 'Harina nueva', precio: 1600, stock: 10 }];
+        productos = [{ id: 21, cooperativaId: 8, nombre: 'Harina nueva', precio: 1600, stock: 10, tecnica: 'Artesanal' }];
         return responderJson(productos[0], 201);
       }
       if (url === '/productos/21' && init?.method === 'PUT') {
-        productos = [{ id: 21, cooperativaId: 8, nombre: 'Harina editada', precio: 1700, stock: 8 }];
+        productos = [{ id: 21, cooperativaId: 8, nombre: 'Harina editada', precio: 1700, stock: 8, tecnica: 'Tejido en telar' }];
         return responderJson(productos[0]);
       }
       if (url === '/pedidos') return responderJson([]);
@@ -198,15 +198,18 @@ describe('App · Flujo completo MVP Feria Andina', () => {
     fireEvent.change(await screen.findByLabelText('Nombre', { selector: 'input' }), { target: { value: 'Harina nueva' } });
     fireEvent.change(screen.getByLabelText('Precio'), { target: { value: '1600' } });
     fireEvent.change(screen.getByLabelText('Stock'), { target: { value: '10' } });
+    fireEvent.change(screen.getByLabelText('Técnica de elaboración'), { target: { value: 'Artesanal' } });
     fireEvent.click(screen.getByRole('button', { name: 'Agregar producto' }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar producto' }));
     fireEvent.change(screen.getByLabelText('Nombre', { selector: 'input' }), { target: { value: 'Harina editada' } });
     fireEvent.change(screen.getByLabelText('Precio'), { target: { value: '1700' } });
     fireEvent.change(screen.getByLabelText('Stock'), { target: { value: '8' } });
+    fireEvent.change(screen.getByLabelText('Técnica de elaboración'), { target: { value: 'Tejido en telar' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Harina editada' })).toBeInTheDocument());
+    expect(screen.getByText('Técnica: Tejido en telar')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/registro', expect.objectContaining({ method: 'POST' }));
     expect(fetchMock).toHaveBeenCalledWith('/productos', expect.objectContaining({ method: 'POST' }));
     expect(fetchMock).toHaveBeenCalledWith('/productos/21', expect.objectContaining({ method: 'PUT' }));
@@ -247,6 +250,10 @@ describe('App · Flujo completo MVP Feria Andina', () => {
     expect(await screen.findByRole('heading', { name: 'Historial de compras' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Pedido #9' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Marcar como preparado' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Filtrar por técnica'), { target: { value: 'Artesanal' } });
+    expect(await screen.findByRole('heading', { name: 'Miel de monte' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/productos?pagina=1&tecnica=Artesanal');
+    fireEvent.change(screen.getByLabelText('Filtrar por técnica'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Filtrar cooperativa'), { target: { value: '2' } });
     expect(await screen.findByRole('heading', { name: 'Miel de monte' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Tejido de llama' })).not.toBeInTheDocument();

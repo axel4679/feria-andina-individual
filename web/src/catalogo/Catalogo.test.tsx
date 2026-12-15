@@ -11,8 +11,8 @@ describe('Catalogo', () => {
 
   it('muestra estado de carga y luego renderiza los productos obtenidos desde Redux', async () => {
     const productosMock = [
-      { id: 10, cooperativaId: 2, nombre: 'Papa andina 1kg', precio: 1800, stock: 5 },
-      { id: 11, cooperativaId: 2, nombre: 'Charqui artesanal', precio: 5400, stock: 0 },
+      { id: 10, cooperativaId: 2, nombre: 'Papa andina 1kg', precio: 1800, stock: 5, tecnica: 'Cultivo orgánico' },
+      { id: 11, cooperativaId: 2, nombre: 'Charqui artesanal', precio: 5400, stock: 0, tecnica: 'Artesanal' },
     ];
 
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
@@ -62,5 +62,13 @@ describe('Catalogo', () => {
         'cooperativaId debe ser un entero positivo'
       );
     });
+  });
+
+  it('envía a la API los filtros de técnica y cooperativa y pagina desde el servidor', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    );
+    render(<Provider store={crearStore()}><Catalogo cooperativaId={7} pagina={2} filtroCooperativaId={3} filtroTecnica="Tejido en telar" /></Provider>);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/productos?pagina=2&cooperativaId=3&tecnica=Tejido+en+telar'));
   });
 });

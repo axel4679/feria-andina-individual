@@ -25,7 +25,8 @@ export function crearPoolDemo(): PoolTransaccional {
       cooperativa_id INTEGER NOT NULL REFERENCES cooperativas(id),
       nombre TEXT NOT NULL,
       precio INTEGER NOT NULL,
-      stock INTEGER NOT NULL
+      stock INTEGER NOT NULL,
+      tecnica TEXT
     );
     CREATE TABLE pedidos (
       id SERIAL PRIMARY KEY,
@@ -45,16 +46,16 @@ export function crearPoolDemo(): PoolTransaccional {
       ('Cooperativa Puna'),
       ('Cooperativa Valles');
 
-    INSERT INTO productos (cooperativa_id, nombre, precio, stock) VALUES
-      (1, 'Quinoa orgánica 500g', 2500, 8),
-      (1, 'Miel de monte 450g', 3800, 3),
-      (1, 'Papa andina morada 1kg', 1800, 0),
-      (1, 'Harina de maíz capia 1kg', 2100, 15),
-      (2, 'Charqui artesanal 250g', 5400, 4),
-      (2, 'Queso de cabra estacionado', 4900, 6),
-      (2, 'Tejido de llama artesanal', 18500, 0),
-      (3, 'Dulce de cayote 500g', 3200, 10),
-      (3, 'Nuez confitada artesanal 200g', 2900, 5);
+    INSERT INTO productos (cooperativa_id, nombre, precio, stock, tecnica) VALUES
+      (1, 'Quinoa orgánica 500g', 2500, 8, 'Cultivo orgánico'),
+      (1, 'Miel de monte 450g', 3800, 3, 'Artesanal'),
+      (1, 'Papa andina morada 1kg', 1800, 0, 'Cultivo orgánico'),
+      (1, 'Harina de maíz capia 1kg', 2100, 15, 'Artesanal'),
+      (2, 'Charqui artesanal 250g', 5400, 4, 'Artesanal'),
+      (2, 'Queso de cabra estacionado', 4900, 6, 'Artesanal'),
+      (2, 'Tejido de llama artesanal', 18500, 0, 'Tejido en telar'),
+      (3, 'Dulce de cayote 500g', 3200, 10, 'Artesanal'),
+      (3, 'Nuez confitada artesanal 200g', 2900, 5, 'Artesanal');
   `);
 
   const { Pool } = db.adapters.createPg();
